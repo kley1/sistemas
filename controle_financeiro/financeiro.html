@@ -6,6 +6,8 @@
   <title>FinanControl — Controle Financeiro Pessoal</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase (backup na nuvem) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1209,6 +1211,67 @@
               <button type="button" onclick="importBackupText()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold hover:opacity-90 transition">Restaurar JSON Colado</button>
             </div>
           </div>
+
+          <!-- Backup na Nuvem (Supabase) -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-base">Backup na Nuvem</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Envie o backup completo para a nuvem (Supabase) e importe em qualquer dispositivo. Cada envio <strong>substitui</strong> o backup anterior da nuvem.</p>
+              </div>
+            </div>
+
+            <!-- Configuração (feita uma única vez; fica salva neste navegador) -->
+            <div id="cloud-config-box" class="space-y-3">
+              <div>
+                <label for="cloud-url-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Project URL</label>
+                <input id="cloud-url-input" type="url" placeholder="https://seu-projeto.supabase.co" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-key-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Publishable key</label>
+                <input id="cloud-key-input" type="password" placeholder="sb_publishable_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Use apenas a Publishable key. Nunca use a secret key ou service_role.</p>
+              </div>
+              <div>
+                <label for="cloud-bucket-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Bucket (privado)</label>
+                <input id="cloud-bucket-input" type="text" placeholder="financontrol-backups" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-email-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">E-mail cadastrado</label>
+                <input id="cloud-email-input" type="email" autocomplete="username" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-password-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Senha</label>
+                <input id="cloud-password-input" type="password" autocomplete="current-password" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">A senha não é guardada. O login permanece ativo neste navegador.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="cloudSaveAndConnect()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Salvar configuração e entrar</button>
+                <button type="button" id="cloud-cancel-edit-btn" onclick="cloudCancelEdit()" class="hidden w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Cancelar edição</button>
+              </div>
+            </div>
+
+            <!-- Ações (após conectar) -->
+            <div id="cloud-actions-box" class="hidden space-y-2.5">
+              <p class="text-xs text-slate-600 dark:text-slate-400">Conectado como <strong id="cloud-user-label" class="text-slate-800 dark:text-slate-200 break-all"></strong></p>
+              <button type="button" id="cloud-upload-btn" onclick="cloudUpload()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Enviar backup para a nuvem</button>
+              <button type="button" id="cloud-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="cloudEditConfig()" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Alterar configuração</button>
+                <button type="button" onclick="cloudLogout()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Sair da conta</button>
+              </div>
+            </div>
+
+            <div id="cloud-status" class="hidden text-xs rounded-xl p-3 whitespace-pre-wrap break-words"></div>
+
+            <!-- Importar: só aparece junto com o backup encontrado na consulta -->
+            <div id="cloud-found-box" class="hidden">
+              <button type="button" id="cloud-import-btn" onclick="cloudImportStart()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Importar backup encontrado</button>
+            </div>
+          </div>
         </div>
 
         <div class="bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -1224,6 +1287,26 @@
 
       <div class="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-800">
         <button onclick="closeModal('modal-settings')" class="px-5 py-2 rounded-xl bg-slate-800 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Importar backup da nuvem -->
+  <div id="modal-cloud-restore" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <h3 class="font-bold text-lg">Importar backup da nuvem</h3>
+      <div class="text-sm text-slate-600 dark:text-slate-300 space-y-2">
+        <p><strong class="text-rose-600 dark:text-rose-400">Atenção:</strong> a importação vai <strong>substituir todos os dados atuais</strong> deste dispositivo pelos dados do backup da nuvem.</p>
+        <div id="cloud-restore-summary" class="text-xs bg-slate-100 dark:bg-slate-800 rounded-xl p-3 space-y-0.5"></div>
+      </div>
+      <label class="flex items-start gap-2.5 cursor-pointer select-none">
+        <input type="checkbox" id="cloud-restore-backup-check" onchange="cloudSaveBackupChoice()" class="mt-0.5 w-4 h-4 rounded accent-emerald-600" />
+        <span class="text-sm text-slate-700 dark:text-slate-200">Baixar um backup local dos dados atuais antes de importar
+          <span class="block text-[11px] text-slate-500 dark:text-slate-400">Sua escolha fica lembrada para as próximas importações.</span></span>
+      </label>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="cloudConfirmRestore()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Importar e substituir dados atuais</button>
+        <button type="button" onclick="cloudCancelRestore()" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
       </div>
     </div>
   </div>
@@ -3293,7 +3376,7 @@
         ['bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm'].forEach(c => btn.classList.toggle(c, active));
         ['text-slate-600', 'dark:text-slate-400'].forEach(c => btn.classList.toggle(c, !active));
       });
-      if (name === 'backup') updateStorageSummary();
+      if (name === 'backup') { updateStorageSummary(); cloudRefreshUI(); }
       if (name === 'receitas') renderIncomes();
       if (name === 'mes') fillCurrentMonthFields();
     }
@@ -3484,6 +3567,409 @@
           showToast('Backup baixado e sistema reiniciado!', 'info');
         }
       });
+    }
+
+    // ==================== BACKUP NA NUVEM (SUPABASE) ====================
+    // A configuração fica em chave própria do localStorage (fora do backup e do "Reiniciar Tudo"),
+    // portanto é feita uma única vez e só muda se for alterada manualmente.
+    // A importação só é liberada depois de consultar o backup (botão aparece junto do resultado).
+    const CLOUD_CFG_KEY = 'financontrol_cloud_cfg_v1';
+    const CLOUD_FILE = 'financontrol_backup.json';
+    const CLOUD_DEFAULT_BUCKET = 'financontrol-backups';
+    let cloudClient = null;
+    let cloudUser = null;
+    let cloudClientSig = '';
+    let cloudEditing = false;
+    let cloudFormFilled = false;
+    let cloudBusy = false;
+    let cloudPendingRestore = null;
+
+    function cloudLoadCfg() {
+      try {
+        const c = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || 'null');
+        if (c && typeof c === 'object') {
+          return {
+            url: c.url || '',
+            key: c.key || '',
+            bucket: c.bucket || CLOUD_DEFAULT_BUCKET,
+            email: c.email || '',
+            backupBeforeRestore: c.backupBeforeRestore !== false
+          };
+        }
+      } catch (e) { /* ignora */ }
+      return { url: '', key: '', bucket: CLOUD_DEFAULT_BUCKET, email: '', backupBeforeRestore: true };
+    }
+
+    function cloudSaveCfg(patch) {
+      const cfg = Object.assign(cloudLoadCfg(), patch);
+      try {
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+      } catch (e) {
+        showToast('Não foi possível salvar a configuração da nuvem.', 'error');
+      }
+      return cfg;
+    }
+
+    function cloudIsConfigured(cfg) { return !!(cfg.url && cfg.key); }
+
+    function cloudEscape(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function cloudErr(e) {
+      const msg = (e && e.message) ? e.message : String(e);
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'Sem conexão com a internet ou com o Supabase.';
+      return msg;
+    }
+
+    function cloudBytes(n) { return n < 1024 ? `${n} bytes` : `${(n / 1024).toFixed(2)} KB`; }
+
+    // Mostra/oculta o botão de importar (só visível junto do backup encontrado)
+    function cloudShowImport(on) {
+      const box = document.getElementById('cloud-found-box');
+      if (box) box.classList.toggle('hidden', !on);
+    }
+
+    function cloudStatus(msg, type = 'info', showImport = false) {
+      const el = document.getElementById('cloud-status');
+      if (!el) return;
+      const styles = {
+        success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300',
+        error: 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300',
+        warning: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
+        info: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+      };
+      el.className = `text-xs rounded-xl p-3 whitespace-pre-wrap break-words ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      cloudShowImport(!!showImport && !!cloudPendingRestore);
+    }
+
+    function cloudSetBusy(on) {
+      cloudBusy = on;
+      ['cloud-upload-btn', 'cloud-info-btn', 'cloud-import-btn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = on;
+      });
+    }
+
+    async function cloudEnsureClient() {
+      const cfg = cloudLoadCfg();
+      if (!cloudIsConfigured(cfg)) return false;
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error('Biblioteca do Supabase não carregada. Verifique a internet e recarregue a página.');
+      }
+      const sig = cfg.url + '|' + cfg.key;
+      if (!cloudClient || cloudClientSig !== sig) {
+        cloudClient = window.supabase.createClient(cfg.url, cfg.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+        cloudClientSig = sig;
+        cloudUser = null;
+        const { data, error } = await cloudClient.auth.getSession();
+        if (error) throw error;
+        cloudUser = data.session ? data.session.user : null;
+      }
+      return true;
+    }
+
+    // Garante cliente e login ativos antes de qualquer operação
+    async function cloudReady() {
+      try {
+        const ok = await cloudEnsureClient();
+        if (!ok) {
+          cloudStatus('Configure a conexão com o Supabase primeiro.', 'warning');
+          cloudRefreshUI();
+          return false;
+        }
+        if (!cloudUser) {
+          cloudStatus('Sessão expirada. Informe a senha para entrar novamente.', 'warning');
+          cloudRefreshUI();
+          return false;
+        }
+        return true;
+      } catch (e) {
+        cloudStatus('Erro: ' + cloudErr(e), 'error');
+        return false;
+      }
+    }
+
+    function cloudPath() { return `${cloudUser.id}/${CLOUD_FILE}`; }
+
+    function cloudFillForm() {
+      const cfg = cloudLoadCfg();
+      document.getElementById('cloud-url-input').value = cfg.url;
+      document.getElementById('cloud-key-input').value = cfg.key;
+      document.getElementById('cloud-bucket-input').value = cfg.bucket;
+      document.getElementById('cloud-email-input').value = cfg.email;
+      document.getElementById('cloud-password-input').value = '';
+    }
+
+    function cloudDrawUI() {
+      const cfg = cloudLoadCfg();
+      const showForm = cloudEditing || !cloudIsConfigured(cfg) || !cloudUser;
+      const formBox = document.getElementById('cloud-config-box');
+      const actionsBox = document.getElementById('cloud-actions-box');
+      if (!formBox || !actionsBox) return;
+      formBox.classList.toggle('hidden', !showForm);
+      actionsBox.classList.toggle('hidden', showForm);
+      if (showForm && !cloudFormFilled) { cloudFillForm(); cloudFormFilled = true; }
+      if (!showForm) cloudFormFilled = false;
+      document.getElementById('cloud-cancel-edit-btn').classList.toggle('hidden', !(cloudEditing && cloudUser));
+      document.getElementById('cloud-user-label').textContent = cloudUser ? (cloudUser.email || cfg.email || '') : '';
+      // Sem login ativo não há backup consultado válido para importar
+      if (showForm) cloudShowImport(false);
+    }
+
+    function cloudRefreshUI() {
+      cloudDrawUI();
+      const cfg = cloudLoadCfg();
+      if (cloudIsConfigured(cfg) && !cloudClient) {
+        cloudEnsureClient().then(cloudDrawUI).catch(() => cloudDrawUI());
+      }
+    }
+
+    async function cloudSaveAndConnect() {
+      if (cloudBusy) return;
+      const url = document.getElementById('cloud-url-input').value.trim().replace(/\/+$/, '').replace(/\/(rest|auth|storage)\/v1$/, '');
+      const key = document.getElementById('cloud-key-input').value.trim();
+      const bucket = document.getElementById('cloud-bucket-input').value.trim() || CLOUD_DEFAULT_BUCKET;
+      const email = document.getElementById('cloud-email-input').value.trim();
+      const password = document.getElementById('cloud-password-input').value;
+
+      if (!url || !key) { cloudStatus('Informe o Project URL e a Publishable key.', 'error'); return; }
+      if (!/^https?:\/\//i.test(url)) { cloudStatus('O Project URL deve começar com https://', 'error'); return; }
+      if (/service_role|sb_secret_/i.test(key)) { cloudStatus('Essa parece ser uma chave secreta. Use somente a Publishable key.', 'error'); return; }
+      if (!email) { cloudStatus('Informe o e-mail cadastrado no Supabase.', 'error'); return; }
+
+      const old = cloudLoadCfg();
+      const connChanged = old.url !== url || old.key !== key || old.bucket !== bucket;
+      const emailChanged = old.email.toLowerCase() !== email.toLowerCase();
+      // A configuração mudou: a consulta anterior deixa de valer
+      if (connChanged || emailChanged || password) cloudPendingRestore = null;
+      cloudSetBusy(true);
+      cloudStatus('Conectando...', 'info');
+      try {
+        if (cloudClient && (old.url !== url || old.key !== key || (emailChanged && password))) {
+          try { await cloudClient.auth.signOut({ scope: 'local' }); } catch (e) { /* ignora */ }
+        }
+        if (old.url !== url || old.key !== key || emailChanged) { cloudClient = null; cloudUser = null; cloudClientSig = ''; }
+        cloudSaveCfg({ url, key, bucket, email });
+        await cloudEnsureClient();
+
+        if (password) {
+          const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          cloudUser = data.user;
+        } else if (!cloudUser) {
+          cloudStatus('Configuração salva. Informe a senha para entrar.', 'warning');
+          cloudDrawUI();
+          return;
+        }
+        document.getElementById('cloud-password-input').value = '';
+        cloudEditing = false;
+        cloudFormFilled = false;
+        cloudDrawUI();
+        cloudStatus('Conectado. A configuração ficou salva neste navegador.', 'success');
+        showToast('Conectado à nuvem!');
+      } catch (e) {
+        cloudUser = null;
+        cloudDrawUI();
+        cloudStatus('Falha ao conectar: ' + cloudErr(e), 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    function cloudEditConfig() {
+      cloudPendingRestore = null;
+      cloudShowImport(false);
+      cloudEditing = true;
+      cloudFormFilled = false;
+      cloudDrawUI();
+    }
+
+    function cloudCancelEdit() {
+      cloudEditing = false;
+      cloudFormFilled = false;
+      cloudDrawUI();
+    }
+
+    async function cloudLogout() {
+      try {
+        if (cloudClient) {
+          const { error } = await cloudClient.auth.signOut();
+          if (error) throw error;
+        }
+        cloudUser = null;
+        cloudPendingRestore = null;
+        cloudEditing = false;
+        cloudFormFilled = false;
+        cloudDrawUI();
+        cloudStatus('Sessão encerrada. A configuração continua salva; basta informar a senha para entrar.', 'info');
+      } catch (e) {
+        cloudStatus('Erro ao sair: ' + cloudErr(e), 'error');
+      }
+    }
+
+    async function cloudUpload() {
+      if (cloudBusy || !(await cloudReady())) return;
+      const cfg = cloudLoadCfg();
+      // O envio substitui o backup da nuvem: a consulta anterior fica desatualizada
+      cloudPendingRestore = null;
+      cloudSetBusy(true);
+      cloudStatus('Enviando backup...', 'info');
+      try {
+        const text = getBackupPayload();
+        const blob = new Blob([text], { type: 'application/json' });
+        const { error } = await cloudClient.storage.from(cfg.bucket).upload(cloudPath(), blob, {
+          contentType: 'application/json',
+          upsert: true,
+          cacheControl: '0'
+        });
+        if (error) throw error;
+        cloudStatus(`Backup enviado com sucesso.\nData: ${new Date().toLocaleString('pt-BR')}\nTamanho: ${cloudBytes(blob.size)}`, 'success');
+        showToast('Backup enviado para a nuvem!');
+      } catch (e) {
+        cloudStatus('Falha no envio: ' + cloudErr(e) + '\nConfira o nome do bucket e as políticas de Storage.', 'error');
+        showToast('Falha ao enviar o backup.', 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    function cloudValidateBackup(parsed) {
+      if (!parsed || parsed.app !== 'FinanControl' || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('O arquivo da nuvem não é um backup do FinanControl.');
+      }
+      const d = parsed.data;
+      ['fixedExpenses', 'incomes', 'installments', 'cashExpenses'].forEach(k => {
+        if (d[k] !== undefined && !Array.isArray(d[k])) throw new Error('Backup da nuvem com formato inválido.');
+      });
+      if (!(d.months || d.params || d.fixedExpenses)) {
+        throw new Error('O backup da nuvem está vazio ou inválido.');
+      }
+      // Garante que o conteúdo é convertível para o estado do app antes de liberar a importação
+      buildStateFromRaw(d);
+    }
+
+    // Consulta o backup na nuvem. Se for válido, libera o botão de importar junto do resultado.
+    async function cloudInfo() {
+      if (cloudBusy || !(await cloudReady())) return;
+      const cfg = cloudLoadCfg();
+      cloudPendingRestore = null;
+      cloudShowImport(false);
+      cloudSetBusy(true);
+      cloudStatus('Consultando backup...', 'info');
+      try {
+        const { data, error } = await cloudClient.storage.from(cfg.bucket).list(cloudUser.id, { search: CLOUD_FILE });
+        if (error) throw error;
+        const file = (data || []).find(item => item.name === CLOUD_FILE);
+        if (!file) {
+          cloudStatus('Ainda não existe backup na nuvem para este usuário.', 'warning');
+          return;
+        }
+
+        // Baixa e valida o conteúdo para que o botão de importar só apareça se o backup for utilizável
+        let parsed, text;
+        try {
+          const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+          if (dl.error) throw dl.error;
+          text = await dl.data.text();
+          parsed = JSON.parse(text);
+          cloudValidateBackup(parsed);
+        } catch (e) {
+          cloudStatus('Backup encontrado na nuvem, mas não foi possível validá-lo: ' + cloudErr(e), 'error');
+          return;
+        }
+
+        const d = parsed.data;
+        const size = file.metadata && file.metadata.size != null ? cloudBytes(file.metadata.size) : cloudBytes(new Blob([text]).size);
+        const when = file.updated_at ? new Date(file.updated_at).toLocaleString('pt-BR') : 'não informada';
+        const generated = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('pt-BR') : 'não informada';
+        const nFixed = (d.fixedExpenses || []).length;
+        const nInst = (d.installments || []).length;
+        const nBills = d.payments && Array.isArray(d.payments.bills) ? d.payments.bills.length : 0;
+
+        const statusMsg = `Backup encontrado na nuvem.\nÚltima atualização: ${when}\nTamanho: ${size}`;
+        cloudPendingRestore = {
+          data: d,
+          statusMsg,
+          summaryHtml:
+            `<div>Backup gerado em: <strong>${cloudEscape(generated)}</strong></div>` +
+            `<div>Tamanho: <strong>${cloudEscape(size)}</strong></div>` +
+            `<div><strong>${nFixed}</strong> gasto(s) fixo(s) · <strong>${nInst}</strong> compra(s) parcelada(s) · <strong>${nBills}</strong> conta(s) de pagamento</div>`
+        };
+        cloudStatus(statusMsg, 'success', true);
+      } catch (e) {
+        cloudPendingRestore = null;
+        cloudStatus('Falha na consulta: ' + cloudErr(e), 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    // Abre a confirmação da importação do backup já consultado
+    function cloudImportStart() {
+      if (cloudBusy) return;
+      const p = cloudPendingRestore;
+      if (!p) {
+        cloudShowImport(false);
+        cloudStatus('Consulte o backup na nuvem antes de importar.', 'warning');
+        return;
+      }
+      document.getElementById('cloud-restore-summary').innerHTML = p.summaryHtml;
+      document.getElementById('cloud-restore-backup-check').checked = cloudLoadCfg().backupBeforeRestore;
+      openModal('modal-cloud-restore');
+    }
+
+    // Lembra a escolha da marcação "baixar backup local antes de importar"
+    function cloudSaveBackupChoice() {
+      cloudSaveCfg({ backupBeforeRestore: document.getElementById('cloud-restore-backup-check').checked });
+    }
+
+    function cloudCancelRestore() {
+      closeModal('modal-cloud-restore');
+      // O backup consultado continua válido: mantém o resultado e o botão de importar
+      if (cloudPendingRestore) cloudStatus('Importação cancelada. Nenhum dado foi alterado.\n\n' + cloudPendingRestore.statusMsg, 'info', true);
+      else cloudStatus('Importação cancelada. Nenhum dado foi alterado.', 'info');
+    }
+
+    function cloudConfirmRestore() {
+      const p = cloudPendingRestore;
+      if (!p) { closeModal('modal-cloud-restore'); return; }
+      const wantsLocalBackup = document.getElementById('cloud-restore-backup-check').checked;
+      cloudSaveCfg({ backupBeforeRestore: wantsLocalBackup });
+      cloudPendingRestore = null;
+      closeModal('modal-cloud-restore');
+
+      const previous = localStorage.getItem(STORAGE_KEY);
+      const previousState = appState;
+      try {
+        // 1. Backup local opcional dos dados atuais (antes de qualquer alteração)
+        if (wantsLocalBackup) exportBackupFile('antes_de_importar_nuvem');
+        // 2. Substitui todos os dados atuais pelos da nuvem
+        const previousTheme = appState.theme;
+        appState = buildStateFromRaw(p.data);
+        if (!p.data.theme) appState.theme = previousTheme;
+        saveState();
+        applyTheme();
+        applyBranding();
+        closeModal('modal-settings');
+        refreshCurrentTab();
+        showToast('Backup da nuvem importado com sucesso!');
+        cloudStatus('Backup da nuvem importado com sucesso.', 'success');
+      } catch (e) {
+        // Desfaz: devolve os dados que existiam antes
+        try {
+          appState = previousState;
+          if (previous !== null) localStorage.setItem(STORAGE_KEY, previous);
+          applyTheme();
+          applyBranding();
+          refreshCurrentTab();
+        } catch (e2) { /* ignora */ }
+        showToast('Não foi possível importar o backup. Seus dados foram mantidos.', 'error');
+        cloudStatus('Falha ao importar: ' + cloudErr(e), 'error');
+      }
     }
 
     // ==================== EXCLUIR A PARTIR DA JANELA DE EDIÇÃO ====================
