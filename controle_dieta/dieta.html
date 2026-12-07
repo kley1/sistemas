@@ -990,7 +990,6 @@
           <div id="cloud-actions-box" class="hidden space-y-2.5">
             <p class="text-xs text-slate-600 dark:text-slate-400">Conectado como <strong id="cloud-user-label" class="text-slate-800 dark:text-slate-200 break-all"></strong></p>
             <button type="button" id="cloud-upload-btn" onclick="cloudUpload()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Enviar backup para a nuvem</button>
-            <button type="button" id="cloud-restore-btn" onclick="cloudRestoreStart()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Restaurar backup da nuvem</button>
             <button type="button" id="cloud-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
             <div class="flex items-center justify-between pt-1">
               <button type="button" onclick="cloudEditConfig()" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Alterar configuração</button>
@@ -999,6 +998,10 @@
           </div>
 
           <div id="cloud-status" class="hidden text-xs rounded-xl p-3 whitespace-pre-wrap break-words"></div>
+          <!-- Restaurar: só aparece junto com o backup encontrado na consulta -->
+          <div id="cloud-found-box" class="hidden">
+            <button type="button" id="cloud-restore-btn" onclick="cloudRestoreStart()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Restaurar backup encontrado</button>
+          </div>
         </div>
       </div>
 
@@ -4011,7 +4014,13 @@
 
     function cloudBytes(n) { return n < 1024 ? `${n} bytes` : `${(n / 1024).toFixed(2)} KB`; }
 
-    function cloudStatus(msg, type = 'info') {
+    // Mostra/oculta o botão de restaurar (só visível junto do backup encontrado)
+    function cloudShowRestore(on) {
+      const box = document.getElementById('cloud-found-box');
+      if (box) box.classList.toggle('hidden', !on);
+    }
+
+    function cloudStatus(msg, type = 'info', showRestore = false) {
       const el = document.getElementById('cloud-status');
       if (!el) return;
       const styles = {
@@ -4022,6 +4031,7 @@
       };
       el.className = `text-xs rounded-xl p-3 whitespace-pre-wrap break-words ${styles[type] || styles.info}`;
       el.textContent = msg;
+      cloudShowRestore(!!showRestore && !!cloudPendingRestore);   // <- linha nova
     }
 
     function cloudSetBusy(on) {
@@ -4096,6 +4106,8 @@
       if (!showForm) cloudFormFilled = false;
       document.getElementById('cloud-cancel-edit-btn').classList.toggle('hidden', !(cloudEditing && cloudUser));
       document.getElementById('cloud-user-label').textContent = cloudUser ? (cloudUser.email || cfg.email || '') : '';
+      // Sem login ativo não há backup consultado válido para restaurar
+      if (showForm) cloudShowRestore(false);
     }
 
     function cloudRefreshUI() {
@@ -4120,8 +4132,10 @@
       if (!email) { cloudStatus('Informe o e-mail cadastrado no Supabase.', 'error'); return; }
 
       const old = cloudLoadCfg();
-      const connChanged = old.url !== url || old.key !== key;
+      const connChanged = old.url !== url || old.key !== key || old.bucket !== bucket;
       const emailChanged = old.email.toLowerCase() !== email.toLowerCase();
+      // A configuração mudou: a consulta anterior deixa de valer
+      if (connChanged || emailChanged || password) cloudPendingRestore = null;
       cloudSetBusy(true);
       cloudStatus('Conectando...', 'info');
       try {
@@ -4157,6 +4171,8 @@
     }
 
     function cloudEditConfig() {
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
       cloudEditing = true;
       cloudFormFilled = false;
       cloudDrawUI();
@@ -4175,6 +4191,7 @@
           if (error) throw error;
         }
         cloudUser = null;
+        cloudPendingRestore = null;
         cloudEditing = false;
         cloudFormFilled = false;
         cloudDrawUI();
@@ -4187,6 +4204,9 @@
     async function cloudUpload() {
       if (cloudBusy || !(await cloudReady())) return;
       const cfg = cloudLoadCfg();
+      // O envio substitui o backup da nuvem: a consulta anterior fica desatualizada
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
       cloudSetBusy(true);
       cloudStatus('Enviando backup...', 'info');
       try {
@@ -4211,6 +4231,8 @@
     async function cloudInfo() {
       if (cloudBusy || !(await cloudReady())) return;
       const cfg = cloudLoadCfg();
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
       cloudSetBusy(true);
       cloudStatus('Consultando backup...', 'info');
       try {
@@ -4221,10 +4243,37 @@
           cloudStatus('Ainda não existe backup na nuvem para este usuário.', 'warning');
           return;
         }
-        const size = file.metadata && file.metadata.size != null ? cloudBytes(file.metadata.size) : 'não informado';
+
+        // Baixa e valida para que o botão só apareça se o backup for utilizável
+        let parsed, text;
+        try {
+          const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+          if (dl.error) throw dl.error;
+          text = await dl.data.text();
+          parsed = JSON.parse(text);
+          cloudValidateBackup(parsed);
+        } catch (e) {
+          cloudStatus('Backup encontrado na nuvem, mas não foi possível validá-lo: ' + cloudErr(e), 'error');
+          return;
+        }
+
+        const d = parsed.data;
+        const size = file.metadata && file.metadata.size != null ? cloudBytes(file.metadata.size) : cloudBytes(new Blob([text]).size);
         const when = file.updated_at ? new Date(file.updated_at).toLocaleString('pt-BR') : 'não informada';
-        cloudStatus(`Backup encontrado na nuvem.\nÚltima atualização: ${when}\nTamanho: ${size}`, 'success');
+        const generated = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('pt-BR') : 'não informada';
+
+        const statusMsg = `Backup encontrado na nuvem.\nÚltima atualização: ${when}\nTamanho: ${size}`;
+        cloudPendingRestore = {
+          data: d,
+          statusMsg,
+          summaryHtml:
+            `<div>Backup gerado em: <strong>${cloudEscape(generated)}</strong></div>` +
+            `<div>Tamanho: <strong>${cloudEscape(size)}</strong></div>` +
+            `<div><strong>${(d.foods || []).length}</strong> alimentos · <strong>${(d.history || []).length}</strong> dias no histórico · <strong>${(d.weights || []).length}</strong> pesagens</div>`
+        };
+        cloudStatus(statusMsg, 'success', true);
       } catch (e) {
+        cloudPendingRestore = null;
         cloudStatus('Falha na consulta: ' + cloudErr(e), 'error');
       } finally {
         cloudSetBusy(false);
@@ -4247,35 +4296,18 @@
       }
     }
 
-    async function cloudRestoreStart() {
-      if (cloudBusy || !(await cloudReady())) return;
-      const cfg = cloudLoadCfg();
-      cloudSetBusy(true);
-      cloudStatus('Baixando backup da nuvem...', 'info');
-      try {
-        const { data, error } = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
-        if (error) throw error;
-        const text = await data.text();
-        const parsed = JSON.parse(text);
-        cloudValidateBackup(parsed);
-
-        const d = parsed.data;
-        const when = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('pt-BR') : 'não informada';
-        document.getElementById('cloud-restore-summary').innerHTML =
-          `<div>Backup gerado em: <strong>${cloudEscape(when)}</strong></div>` +
-          `<div>Tamanho: <strong>${cloudBytes(new Blob([text]).size)}</strong></div>` +
-          `<div><strong>${(d.foods || []).length}</strong> alimentos · <strong>${(d.history || []).length}</strong> dias no histórico · <strong>${(d.weights || []).length}</strong> pesagens</div>`;
-        document.getElementById('cloud-restore-backup-check').checked = cfg.backupBeforeRestore;
-        cloudPendingRestore = { data: d };
-        cloudStatus('Backup da nuvem baixado e validado. Confirme a restauração.', 'info');
-        openModal('modal-cloud-restore');
-      } catch (e) {
-        cloudPendingRestore = null;
-        const notFound = /not found|object not found|404/i.test((e && e.message) || '');
-        cloudStatus(notFound ? 'Ainda não existe backup na nuvem para este usuário.' : 'Falha ao baixar/validar o backup: ' + cloudErr(e), notFound ? 'warning' : 'error');
-      } finally {
-        cloudSetBusy(false);
+    // Abre a confirmação da restauração do backup já consultado
+    function cloudRestoreStart() {
+      if (cloudBusy) return;
+      const p = cloudPendingRestore;
+      if (!p) {
+        cloudShowRestore(false);
+        cloudStatus('Consulte o backup na nuvem antes de restaurar.', 'warning');
+        return;
       }
+      document.getElementById('cloud-restore-summary').innerHTML = p.summaryHtml;
+      document.getElementById('cloud-restore-backup-check').checked = cloudLoadCfg().backupBeforeRestore;
+      openModal('modal-cloud-restore');
     }
 
     // Lembra a escolha da marcação "baixar backup local antes de restaurar"
@@ -4284,9 +4316,10 @@
     }
 
     function cloudCancelRestore() {
-      cloudPendingRestore = null;
       closeModal('modal-cloud-restore');
-      cloudStatus('Restauração cancelada. Nenhum dado foi alterado.', 'info');
+      // O backup consultado continua válido: mantém o resultado e o botão de restaurar
+      if (cloudPendingRestore) cloudStatus('Restauração cancelada. Nenhum dado foi alterado.\n\n' + cloudPendingRestore.statusMsg, 'info', true);
+      else cloudStatus('Restauração cancelada. Nenhum dado foi alterado.', 'info');
     }
 
     function cloudConfirmRestore() {
