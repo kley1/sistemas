@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnerControl — Controle de Energia</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase (backup na nuvem) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 md:pb-10 transition-colors duration-200">
+
+  <!-- Toast de Notificação -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Cabeçalho Superior -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="app-title-header" class="font-bold text-lg tracking-tight leading-none">EnerControl</h1>
+          <span id="app-subtitle-header" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Controle de Energia</span>
+        </div>
+      </div>
+
+      <!-- Navegação Desktop (2 Abas Principais) -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <button onclick="switchTab('inicial')" data-tab="inicial" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">Inicial</button>
+        <button onclick="switchTab('historico')" data-tab="historico" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all">Histórico de Faturas</button>
+      </nav>
+
+      <!-- Ações Rápidas Header -->
+      <div class="flex items-center gap-2">
+        <button onclick="openSettingsModal()" title="Configurações" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+        <button onclick="toggleDarkMode()" title="Alternar Tema" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+        <a href="../index.html"
+          title="Voltar à escolha de sistemas"
+          class="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl
+                 bg-slate-100 hover:bg-slate-200
+                 dark:bg-slate-800 dark:hover:bg-slate-700
+                 text-slate-700 dark:text-slate-200
+                 text-sm font-semibold transition whitespace-nowrap"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"
+               viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+          </svg>
+          <span class="hidden sm:inline">Sair</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-6xl mx-auto px-4 pt-6">
+
+    <!-- ==================== ABA 1: INICIAL (FATURA EM ABERTO & ESTIMATIVAS) ==================== -->
+    <section id="tab-inicial" class="tab-content space-y-6">
+
+      <!-- Barra superior: Referência da base atual + Botões Atualizar Leitura e Fechar Fatura -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              Ciclo em Aberto
+            </span>
+            <span id="open-cycle-base-label" class="text-xs font-medium text-slate-500 dark:text-slate-400">Aguardando primeira fatura fechada</span>
+          </div>
+          <p id="open-cycle-last-update-info" class="text-xs text-slate-500 dark:text-slate-400">Nenhuma atualização de leitura registrada neste ciclo.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2.5 w-full md:w-auto shrink-0">
+          <button onclick="openReadingModal()" class="py-2.5 px-4 sm:px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+            Atualizar Leitura
+          </button>
+          <button onclick="openCloseInvoiceModal()" class="py-2.5 px-4 sm:px-5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            Fechar Fatura
+          </button>
+        </div>
+      </div>
+
+      <!-- Alerta de segurança persistente quando leitura atual < leitura anterior cadastrada -->
+      <div id="reading-lower-warning" class="hidden bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-2xl p-4 flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+        <div class="text-xs text-amber-800 dark:text-amber-200">
+          <p class="font-bold">Atenção: Leitura menor que a atualização anterior</p>
+          <p id="reading-lower-warning-text" class="mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- Cards de Indicadores do Ciclo Atual (4 Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Consumo até agora -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Consumo até Agora</span>
+            <span class="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="stat-consumed-kwh" class="text-3xl font-extrabold text-slate-900 dark:text-white">--</span>
+            <span class="text-sm font-medium text-slate-500">kWh</span>
+          </div>
+          <p id="stat-consumed-sub" class="text-xs text-slate-400 mt-1">Acumulado no período atual</p>
+        </div>
+
+        <!-- Dias na fatura atual -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dias na Fatura Atual</span>
+            <span class="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="stat-elapsed-days" class="text-3xl font-extrabold text-slate-900 dark:text-white">--</span>
+            <span class="text-sm font-medium text-slate-500">dias</span>
+          </div>
+          <p id="stat-elapsed-sub" class="text-xs text-slate-400 mt-1">Desde o último fechamento</p>
+        </div>
+
+        <!-- Média de consumo por dia -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Média por Dia</span>
+            <span class="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="stat-daily-avg" class="text-3xl font-extrabold text-blue-600 dark:text-blue-400">--</span>
+            <span class="text-sm font-medium text-slate-500">kWh/dia</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Consumo dividido pelos dias</p>
+        </div>
+
+        <!-- Total estimado de consumo (30 dias) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Estimativa (30 Dias)</span>
+            <span class="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" /></svg>
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="stat-estimated-30d" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">--</span>
+            <span class="text-sm font-medium text-slate-500">kWh</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Projeção: Média diária × 30</p>
+        </div>
+      </div>
+
+      <!-- Tabela de Estimativa de Valor da Conta (Ordenada da Maior para a Menor) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-sm text-slate-800 dark:text-slate-100">Estimativa do Valor da Conta (Projeção 30 Dias)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cenários calculados com base no histórico de faturas fechadas (ordenados do maior para o menor valor).</p>
+          </div>
+          <button onclick="openSettingsModal()" class="text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl transition self-start sm:self-auto whitespace-nowrap">
+            Orçamento Mensal: <span id="display-monthly-budget" class="font-bold text-emerald-600 dark:text-emerald-400">Não definido</span>
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs uppercase">
+              <tr>
+                <th class="px-4 sm:px-5 py-3 font-semibold whitespace-nowrap">Cenário de Cálculo</th>
+                <th class="px-3 sm:px-4 py-3 font-semibold text-center whitespace-nowrap">Valor Médio / kWh</th>
+                <th class="px-3 sm:px-4 py-3 font-semibold text-center whitespace-nowrap">Fatura Estimada</th>
+                <th id="th-budget-status" class="px-4 sm:px-5 py-3 font-semibold text-center whitespace-nowrap">Vs. Orçamento</th>
+              </tr>
+            </thead>
+            <tbody id="estimates-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
+              <!-- Preenchido via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== ABA 2: HISTÓRICO DE FATURAS ==================== -->
+    <section id="tab-historico" class="tab-content hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold">Histórico de Faturas Fechadas</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Clique em uma fatura para editar, excluir ou restaurar a última para em aberto.</p>
+        </div>
+        <button onclick="openNewInvoiceModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 self-start sm:self-auto">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Cadastrar Fatura Fechada
+        </button>
+      </div>
+
+      <!-- Resumo Rápido do Histórico -->
+      <div id="history-summary-bar" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Faturas Cadastradas</span>
+          <p id="hist-stat-count" class="text-2xl font-extrabold text-slate-800 dark:text-white mt-1">0</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Média Geral kWh</span>
+          <p id="hist-stat-avg-kwh" class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">0 kWh</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Tarifa Média Geral</span>
+          <p id="hist-stat-avg-rate" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">R$ 0,0000</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Média Valor Fatura</span>
+          <p id="hist-stat-avg-cost" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">R$ 0,00</p>
+        </div>
+      </div>
+
+      <!-- Lista de Faturas Fechadas (Linhas Clicáveis) -->
+      <div id="invoices-list" class="space-y-3">
+        <!-- Preenchido via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navegação Inferior Mobile (2 Abas Principais) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5">
+    <div class="grid grid-cols-2 gap-1">
+      <button onclick="switchTab('inicial')" data-tab="inicial" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
+        Inicial
+      </button>
+      <button onclick="switchTab('historico')" data-tab="historico" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-xs font-semibold transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        Histórico de Faturas
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAIS ==================== -->
+
+  <!-- Modal: Atualizar Leitura Atual do Contador -->
+  <div id="modal-reading" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Atualizar Leitura do Contador</h3>
+        <button onclick="closeModal('modal-reading')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300 space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 dark:text-slate-400">Leitura inicial (fechamento anterior):</span>
+          <strong id="modal-reading-base" class="text-slate-900 dark:text-white">0 kWh</strong>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-500 dark:text-slate-400">Última leitura informada:</span>
+          <strong id="modal-reading-last" class="text-emerald-600 dark:text-emerald-400">Nenhuma</strong>
+        </div>
+      </div>
+
+      <!-- Alerta dinâmico dentro do popup caso a leitura digitada seja menor que a anterior -->
+      <div id="modal-reading-inline-alert" class="hidden bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200">
+        <p class="font-bold">Aviso de leitura menor</p>
+        <p id="modal-reading-inline-alert-text" class="mt-0.5"></p>
+      </div>
+
+      <div>
+        <label for="current-meter-reading" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Leitura Atual do Contador (kWh)</label>
+        <input type="number" id="current-meter-reading" step="1" min="0" oninput="checkReadingModalWarning()" placeholder="Ex: 14520" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div>
+        <label for="current-meter-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data da Leitura</label>
+        <input type="date" id="current-meter-date" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-reading')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
+        <button type="button" onclick="updateCurrentReading()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Salvar Leitura</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 1: Cadastrar / Editar / Fechar Fatura -->
+  <div id="modal-invoice" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-invoice-title" class="font-bold text-lg">Cadastrar Fatura Fechada</h3>
+        <button onclick="closeModal('modal-invoice')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="invoice-edit-id" />
+      <input type="hidden" id="invoice-mode" value="new" />
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="invoice-start-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Período Inicial</label>
+          <input type="date" id="invoice-start-date" oninput="updateInvoiceModalPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="invoice-end-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data de Fechamento</label>
+          <input type="date" id="invoice-end-date" oninput="updateInvoiceModalPreview()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="invoice-start-reading" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Leitura Inicial (kWh)</label>
+          <input type="number" id="invoice-start-reading" oninput="updateInvoiceModalPreview()" min="0" step="1" placeholder="Ex: 14200" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="invoice-end-reading" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Leitura Final (kWh)</label>
+          <input type="number" id="invoice-end-reading" oninput="updateInvoiceModalPreview()" min="0" step="1" placeholder="Ex: 14450" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="invoice-amount-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor da Fatura (R$)</label>
+        <div class="relative">
+          <span class="text-xs font-bold text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2">R$</span>
+          <input type="text" inputmode="numeric" autocomplete="off" id="invoice-amount-input" placeholder="0,00" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">Digite os números para ajustar os centavos automaticamente (pode ser R$ 0,00).</p>
+      </div>
+
+      <!-- Prévia Automática dos Cálculos da Fatura -->
+      <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-3 text-center">
+        <div>
+          <span class="block text-[10px] font-semibold uppercase text-slate-400">Dias</span>
+          <span id="preview-inv-days" class="text-sm font-extrabold text-slate-800 dark:text-white">0</span>
+        </div>
+        <div>
+          <span class="block text-[10px] font-semibold uppercase text-slate-400">Consumo</span>
+          <span id="preview-inv-kwh" class="text-sm font-extrabold text-blue-600 dark:text-blue-400">0 kWh</span>
+        </div>
+        <div>
+          <span class="block text-[10px] font-semibold uppercase text-slate-400">Média / kWh</span>
+          <span id="preview-inv-rate" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">R$ 0,0000</span>
+        </div>
+      </div>
+
+      <!-- Botões para Cadastro / Fechamento -->
+      <div id="invoice-actions-create" class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-invoice')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
+        <button type="button" id="btn-submit-invoice" onclick="handleSaveInvoice()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Cadastrar Fatura</button>
+      </div>
+
+      <!-- Botões para Edição (ao clicar na linha do histórico) -->
+      <div id="invoice-actions-edit" class="hidden space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <!-- Botão Restaurar (visível apenas quando for a última fatura fechada do histórico) -->
+        <button type="button" id="btn-restore-last-invoice" onclick="confirmRestoreFromEditModal()" class="hidden w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" /></svg>
+          Restaurar para em aberto
+        </button>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="confirmDeleteInvoice()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-semibold transition">
+            Excluir Fatura
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('modal-invoice')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
+            <button type="button" onclick="handleSaveInvoice()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">Salvar Alterações</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Configurações (Orçamento, Identidade e Backup) -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Configurações</h3>
+        <button onclick="closeModal('modal-settings')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Abas internas de Configurações -->
+      <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto">
+        <button type="button" data-settings-tab="orcamento" onclick="switchSettingsTab('orcamento')" class="settings-tab flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Orçamento & Identidade</button>
+        <button type="button" data-settings-tab="backup" onclick="switchSettingsTab('backup')" class="settings-tab flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Backup</button>
+      </div>
+
+      <!-- Aba: Orçamento & Identidade -->
+      <div id="settings-pane-orcamento" class="settings-pane space-y-4">
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Orçamento Mensal de Energia</h4>
+          <div>
+            <label for="settings-budget-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor do Orçamento Mensal (R$)</label>
+            <div class="relative">
+              <span class="text-xs font-bold text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2">R$</span>
+              <input type="text" inputmode="numeric" autocomplete="off" id="settings-budget-input" placeholder="0,00" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Deixe R$ 0,00 se não quiser definir um limite de orçamento mensal.</p>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Identidade do Sistema</h4>
+          <div>
+            <label for="app-title-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Título</label>
+            <input type="text" id="app-title-input" maxlength="30" placeholder="EnerControl" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="app-subtitle-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Subtítulo</label>
+            <input type="text" id="app-subtitle-input" maxlength="40" placeholder="Controle de Energia" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Aba: Backup e Sincronização -->
+      <div id="settings-pane-backup" class="settings-pane hidden space-y-4">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Backup e Sincronização entre Dispositivos</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Exporte todos os seus dados (fatura em aberto, histórico completo de faturas e configurações) para continuar no celular ou no computador.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+          <!-- Exportar -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+              </div>
+              <h3 class="font-bold text-lg">Exportar Dados Atuais</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Gera um arquivo <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">.json</code> completo com todo o histórico de faturas, acompanhamento atual e orçamento.</p>
+            </div>
+            <div class="space-y-2.5 pt-2">
+              <button onclick="exportBackupFile()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                Baixar Arquivo de Backup (.json)
+              </button>
+              <button onclick="copyBackupText()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">
+                Copiar Código de Backup (Área de Transferência)
+              </button>
+            </div>
+          </div>
+
+          <!-- Importar -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
+              </div>
+              <h3 class="font-bold text-lg">Importar Backup</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Selecione o arquivo <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">.json</code> ou cole o código para restaurar seus dados.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="importBackupFile(event)">
+              <button type="button" onclick="document.getElementById('backup-file-input').click()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
+                Selecionar Arquivo de Backup (.json)
+              </button>
+              <textarea
+                id="backup-paste-input"
+                rows="5"
+                placeholder="Ou cole o código JSON aqui (de qualquer tamanho)..."
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono leading-relaxed resize-y max-h-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              ></textarea>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  onclick="importBackupText()"
+                  class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold hover:opacity-90 transition"
+                >
+                  Restaurar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Backup na Nuvem (Supabase) -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col space-y-4">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>
+              </div>
+              <h3 class="font-bold text-lg">Backup na Nuvem</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Envie o backup completo para a nuvem (Supabase) e restaure em qualquer dispositivo. Cada envio <strong>substitui</strong> o backup anterior da nuvem.</p>
+            </div>
+
+            <!-- Configuração (feita uma única vez; fica salva neste navegador) -->
+            <div id="cloud-config-box" class="space-y-3">
+              <div>
+                <label for="cloud-url-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Project URL</label>
+                <input id="cloud-url-input" type="url" placeholder="https://seu-projeto.supabase.co" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-key-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Publishable key</label>
+                <input id="cloud-key-input" type="password" placeholder="sb_publishable_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Use apenas a Publishable key. Nunca use a secret key ou service_role.</p>
+              </div>
+              <div>
+                <label for="cloud-bucket-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Bucket (privado)</label>
+                <input id="cloud-bucket-input" type="text" placeholder="enercontrol-backups" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-email-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">E-mail cadastrado</label>
+                <input id="cloud-email-input" type="email" autocomplete="username" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-password-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Senha</label>
+                <input id="cloud-password-input" type="password" autocomplete="current-password" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">A senha não é guardada. O login permanece ativo neste navegador.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="cloudSaveAndConnect()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Salvar configuração e entrar</button>
+                <button type="button" id="cloud-cancel-edit-btn" onclick="cloudCancelEdit()" class="hidden w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Cancelar edição</button>
+              </div>
+            </div>
+
+            <!-- Ações (após conectar) -->
+            <div id="cloud-actions-box" class="hidden space-y-2.5">
+              <p class="text-xs text-slate-600 dark:text-slate-400">Conectado como <strong id="cloud-user-label" class="text-slate-800 dark:text-slate-200 break-all"></strong></p>
+              <button type="button" id="cloud-upload-btn" onclick="cloudUpload()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Enviar backup para a nuvem</button>
+              <button type="button" id="cloud-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="cloudEditConfig()" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Alterar configuração</button>
+                <button type="button" onclick="cloudLogout()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Sair da conta</button>
+              </div>
+            </div>
+
+            <div id="cloud-status" class="hidden text-xs rounded-xl p-3 whitespace-pre-wrap break-words"></div>
+            <div id="cloud-found-box" class="hidden">
+              <button type="button" id="cloud-restore-btn" onclick="cloudRestoreStart()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Restaurar backup encontrado</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status do Armazenamento Local -->
+        <div class="bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-600 dark:text-slate-400">
+            <span class="font-semibold text-slate-800 dark:text-slate-200">Persistência Local Ativa:</span> Seus dados são salvos automaticamente neste navegador.
+            <span id="storage-summary" class="block sm:inline sm:ml-1"></span>
+          </div>
+          <button onclick="openResetConfirmModal()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+            Reiniciar Tudo (Baixar Backup e Limpar)
+          </button>
+        </div>
+      </div>
+
+      <div id="settings-footer-save" class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+        <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Salvar</button>
+      </div>
+      <div id="settings-footer-close" class="hidden flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Confirmação Genérica -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="font-bold text-lg">Confirmar Ação</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+        <button id="confirm-action-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Importação com dados já cadastrados -->
+  <div id="modal-import-choice" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <h3 class="font-bold text-lg">Dados já cadastrados</h3>
+      <div id="import-choice-message" class="text-sm text-slate-600 dark:text-slate-300 space-y-2"></div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="confirmImportChoice('replace')" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Substituir pelos do backup</button>
+        <button onclick="confirmImportChoice('new')" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Cadastrar só o que é novo</button>
+        <button onclick="confirmImportChoice('cancel')" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar importação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Restaurar backup da nuvem -->
+  <div id="modal-cloud-restore" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <h3 class="font-bold text-lg">Restaurar backup da nuvem</h3>
+      <div class="text-sm text-slate-600 dark:text-slate-300 space-y-2">
+        <p><strong class="text-rose-600 dark:text-rose-400">Atenção:</strong> a restauração vai <strong>substituir todos os dados atuais</strong> deste dispositivo pelos dados do backup da nuvem.</p>
+        <div id="cloud-restore-summary" class="text-xs bg-slate-100 dark:bg-slate-800 rounded-xl p-3 space-y-0.5"></div>
+      </div>
+      <label class="flex items-start gap-2.5 cursor-pointer select-none">
+        <input type="checkbox" id="cloud-restore-backup-check" onchange="cloudSaveBackupChoice()" class="mt-0.5 w-4 h-4 rounded accent-emerald-600" />
+        <span class="text-sm text-slate-700 dark:text-slate-200">Baixar um backup local dos dados atuais antes de restaurar
+          <span class="block text-[11px] text-slate-500 dark:text-slate-400">Sua escolha fica lembrada para as próximas restaurações.</span></span>
+      </label>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="cloudConfirmRestore()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Restaurar e substituir dados atuais</button>
+        <button type="button" onclick="cloudCancelRestore()" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONSTANTES & ESTADO GLOBAL (100% VIRGEM DE DADOS) ====================
+    const STORAGE_KEY = 'enercontrol_state_v1';
+    const DEFAULT_APP_TITLE = 'EnerControl';
+    const DEFAULT_APP_SUBTITLE = 'Controle de Energia';
+    const ORIGINAL_DOC_TITLE = 'EnerControl — Controle de Energia';
+
+    let appState = {
+      invoices: [], // Array de { id, startDate, endDate, startReading, endReading, amount, days, consumedKwh, avgRate }
+      currentCycle: {
+        reading: null, // Última leitura atual informada no ciclo aberto
+        readingDate: '', // Data da última leitura atual informada
+        lowerWarning: null // { prevReading, newReading } se a última atualização foi menor que a anterior
+      },
+      monthlyBudget: 0, // Orçamento mensal em R$
+      theme: 'light',
+      appTitle: DEFAULT_APP_TITLE,
+      appSubtitle: DEFAULT_APP_SUBTITLE
+    };
+
+    // ==================== UTILITÁRIOS DE DATA, NÚMERO E MOEDA ====================
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function calcDaysBetween(startIso, endIso) {
+      if (!startIso || !endIso) return 0;
+      const [y1, m1, d1] = startIso.split('-').map(Number);
+      const [y2, m2, d2] = endIso.split('-').map(Number);
+      const dt1 = new Date(y1, m1 - 1, d1);
+      const dt2 = new Date(y2, m2 - 1, d2);
+      return Math.round((dt2 - dt1) / 86400000);
+    }
+
+    function formatNum(num, decimals = 1) {
+      const val = Number(num) || 0;
+      return Number.isInteger(val) ? val.toString() : val.toFixed(decimals).replace('.', ',');
+    }
+
+    function formatBRL(value) {
+      const val = Number(value) || 0;
+      return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatRateBRL(value) {
+      const val = Number(value) || 0;
+      return 'R$ ' + val.toFixed(4).replace('.', ',');
+    }
+
+    // Máscara dinâmica de moeda BRL (ex: 1 -> 0,01 | 15000 -> 150,00 | 0 -> 0,00)
+    function formatCurrencyMask(rawValue) {
+      const digits = String(rawValue).replace(/\D/g, '').slice(0, 12);
+      const num = parseInt(digits || '0', 10);
+      const formatted = (num / 100).toFixed(2).replace('.', ',');
+      return formatted.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function parseCurrencyMask(maskedStr) {
+      const clean = String(maskedStr || '').replace(/\./g, '').replace(',', '.').trim();
+      const val = parseFloat(clean);
+      return isNaN(val) ? 0 : Number(val.toFixed(2));
+    }
+
+    function setCurrencyInputValue(el, amount) {
+      const cents = Math.round((Number(amount) || 0) * 100);
+      el.value = formatCurrencyMask(String(cents));
+    }
+
+    function attachCurrencyMask(id, onAfterInput = null) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        el.value = formatCurrencyMask(el.value);
+        if (onAfterInput) onAfterInput();
+      });
+    }
+
+    function generateId(prefix = 'inv') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transform transition-all duration-300 translate-y-0 opacity-100`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // ==================== PERSISTÊNCIA LOCALSTORAGE ====================
+    function sortInvoicesDesc(list) {
+      return [...list].sort((a, b) => {
+        const cmpEnd = (b.endDate || '').localeCompare(a.endDate || '');
+        if (cmpEnd !== 0) return cmpEnd;
+        return (Number(b.endReading) || 0) - (Number(a.endReading) || 0);
+      });
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = {
+            invoices: Array.isArray(parsed.invoices) ? sortInvoicesDesc(parsed.invoices) : [],
+            currentCycle: parsed.currentCycle && typeof parsed.currentCycle === 'object'
+              ? {
+                  reading: parsed.currentCycle.reading !== undefined && parsed.currentCycle.reading !== null ? Number(parsed.currentCycle.reading) : null,
+                  readingDate: parsed.currentCycle.readingDate || '',
+                  lowerWarning: parsed.currentCycle.lowerWarning || null
+                }
+              : { reading: null, readingDate: '', lowerWarning: null },
+            monthlyBudget: Number(parsed.monthlyBudget) || 0,
+            theme: parsed.theme || 'light',
+            appTitle: parsed.appTitle || DEFAULT_APP_TITLE,
+            appSubtitle: parsed.appSubtitle || DEFAULT_APP_SUBTITLE
+          };
+        } else {
+          // 100% virgem de dados
+          appState = {
+            invoices: [],
+            currentCycle: {
+              reading: null,
+              readingDate: '',
+              lowerWarning: null
+            },
+            monthlyBudget: 0,
+            theme: 'light',
+            appTitle: DEFAULT_APP_TITLE,
+            appSubtitle: DEFAULT_APP_SUBTITLE
+          };
+          saveState();
+        }
+      } catch (e) {
+        console.error('Erro ao carregar LocalStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        appState.invoices = sortInvoicesDesc(appState.invoices);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateStorageSummary();
+      } catch (e) {
+        showToast('Erro ao salvar dados localmente.', 'error');
+      }
+    }
+
+    function updateStorageSummary() {
+      const el = document.getElementById('storage-summary');
+      if (el) {
+        el.textContent = `(${appState.invoices.length} fatura(s) fechada(s) no histórico)`;
+      }
+    }
+
+    function applyBranding() {
+      const t = (appState.appTitle || '').trim() || DEFAULT_APP_TITLE;
+      const st = (appState.appSubtitle || '').trim() || DEFAULT_APP_SUBTITLE;
+      const h = document.getElementById('app-title-header');
+      const sh = document.getElementById('app-subtitle-header');
+      if (h) h.textContent = t;
+      if (sh) sh.textContent = st;
+      document.title = (t === DEFAULT_APP_TITLE && st === DEFAULT_APP_SUBTITLE) ? ORIGINAL_DOC_TITLE : `${t} — ${st}`;
+    }
+
+    // ==================== TEMA CLARO / ESCURO ====================
+    function applyTheme() {
+      if (appState.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleDarkMode() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    // ==================== NAVEGAÇÃO ENTRE ABAS ====================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+        } else {
+          btn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400');
+        }
+      });
+
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50/70', 'dark:bg-emerald-950/40');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        } else {
+          btn.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'bg-emerald-50/70', 'dark:bg-emerald-950/40');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+        }
+      });
+
+      if (tabName === 'inicial') renderInitialTab();
+      if (tabName === 'historico') renderHistoryTab();
+    }
+
+    // ==================== MODAIS ====================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== LÓGICA DA FATURA EM ABERTO & ESTIMATIVAS ====================
+    function getLastClosedInvoice() {
+      const sorted = sortInvoicesDesc(appState.invoices);
+      return sorted.length > 0 ? sorted[0] : null;
+    }
+
+    function getCycleMetrics() {
+      const lastInv = getLastClosedInvoice();
+      const baseReading = lastInv ? Number(lastInv.endReading) : 0;
+      const baseDate = lastInv ? lastInv.endDate : '';
+
+      const curReading = appState.currentCycle.reading;
+      const curDate = appState.currentCycle.readingDate;
+
+      const hasUpdate = curReading !== null && !isNaN(curReading) && !!curDate;
+
+      if (!hasUpdate) {
+        return {
+          lastInv,
+          baseReading,
+          baseDate,
+          hasUpdate: false,
+          consumedKwh: null,
+          elapsedDays: null,
+          dailyAvg: null,
+          estimated30d: null
+        };
+      }
+
+      const consumedKwh = Math.max(0, Number(curReading) - baseReading);
+      const rawDays = baseDate ? calcDaysBetween(baseDate, curDate) : 0;
+      const elapsedDays = Math.max(0, rawDays);
+      const dailyAvg = elapsedDays > 0 ? (consumedKwh / elapsedDays) : 0;
+      const estimated30d = dailyAvg * 30;
+
+      return {
+        lastInv,
+        baseReading,
+        baseDate,
+        hasUpdate: true,
+        consumedKwh,
+        elapsedDays,
+        dailyAvg,
+        estimated30d
+      };
+    }
+
+    function openReadingModal() {
+      const lastInv = getLastClosedInvoice();
+      const baseReading = lastInv ? Number(lastInv.endReading) : 0;
+      const prevReading = appState.currentCycle.reading;
+
+      document.getElementById('modal-reading-base').textContent = `${baseReading} kWh`;
+      document.getElementById('modal-reading-last').textContent = prevReading !== null
+        ? `${prevReading} kWh (${formatDateBR(appState.currentCycle.readingDate)})`
+        : 'Nenhuma';
+
+      // Traz por padrão a última leitura informada (ou a leitura base da última fatura fechada se ainda não houver atualização)
+      const readingInput = document.getElementById('current-meter-reading');
+      if (prevReading !== null) {
+        readingInput.value = prevReading;
+      } else if (lastInv) {
+        readingInput.value = baseReading;
+      } else {
+        readingInput.value = '';
+      }
+
+      document.getElementById('current-meter-date').value = getTodayISO();
+      checkReadingModalWarning();
+      openModal('modal-reading');
+      setTimeout(() => {
+        readingInput.focus();
+        readingInput.select();
+      }, 50);
+    }
+
+    function checkReadingModalWarning() {
+      const alertBox = document.getElementById('modal-reading-inline-alert');
+      const alertText = document.getElementById('modal-reading-inline-alert-text');
+      const valRaw = document.getElementById('current-meter-reading').value;
+      const typedVal = parseFloat(valRaw);
+
+      if (valRaw === '' || isNaN(typedVal)) {
+        alertBox.classList.add('hidden');
+        return;
+      }
+
+      const lastInv = getLastClosedInvoice();
+      if (lastInv && typedVal < Number(lastInv.endReading)) {
+        alertBox.classList.remove('hidden');
+        alertText.textContent = `Atenção: ${typedVal} kWh é menor que a leitura de fechamento da última fatura (${lastInv.endReading} kWh) e não poderá ser salvo.`;
+        return;
+      }
+
+      const prevReading = appState.currentCycle.reading;
+      if (prevReading !== null && typedVal < prevReading) {
+        alertBox.classList.remove('hidden');
+        alertText.textContent = `Você está informando ${typedVal} kWh, que é menor que a última leitura registrada (${prevReading} kWh). O sistema permitirá salvar e recalculará com base neste valor.`;
+        return;
+      }
+
+      alertBox.classList.add('hidden');
+    }
+
+    function updateCurrentReading() {
+      const readingRaw = document.getElementById('current-meter-reading').value;
+      const readingDate = document.getElementById('current-meter-date').value;
+      const newReading = parseFloat(readingRaw);
+
+      if (readingRaw === '' || isNaN(newReading) || newReading < 0) {
+        showToast('Informe um valor válido para a leitura atual do medidor.', 'error');
+        return;
+      }
+      if (!readingDate) {
+        showToast('Informe a data da leitura.', 'error');
+        return;
+      }
+
+      const lastInv = getLastClosedInvoice();
+      // Regra de segurança 1: Não pode cadastrar leitura menor que a leitura de fechamento da última fatura fechada
+      if (lastInv && newReading < Number(lastInv.endReading)) {
+        showToast(
+          `Bloqueado: a leitura atual (${newReading} kWh) é menor que a leitura de fechamento da última fatura fechada (${lastInv.endReading} kWh).`,
+          'error'
+        );
+        return;
+      }
+
+      if (lastInv && readingDate < lastInv.endDate) {
+        showToast(
+          `A data da leitura (${formatDateBR(readingDate)}) não pode ser anterior ao fechamento da última fatura (${formatDateBR(lastInv.endDate)}).`,
+          'error'
+        );
+        return;
+      }
+
+      // Regra de segurança 2: Se for menor que a atualização anterior (mas >= fechamento da última fatura), permite e alerta
+      const prevUpdateReading = appState.currentCycle.reading;
+      if (prevUpdateReading !== null && newReading < prevUpdateReading) {
+        appState.currentCycle.lowerWarning = {
+          prevReading: prevUpdateReading,
+          newReading: newReading
+        };
+        showToast(
+          `Aviso: a leitura informada (${newReading} kWh) é menor que a leitura anterior registrada (${prevUpdateReading} kWh).`,
+          'warning'
+        );
+      } else {
+        appState.currentCycle.lowerWarning = null;
+        showToast('Leitura atual recalculada com sucesso!');
+      }
+
+      appState.currentCycle.reading = newReading;
+      appState.currentCycle.readingDate = readingDate;
+      saveState();
+      closeModal('modal-reading');
+      renderInitialTab();
+    }
+
+    function calculateEstimateScenarios(estimated30d) {
+      const sorted = sortInvoicesDesc(appState.invoices); // Mais recente primeiro
+      if (sorted.length === 0) return [];
+
+      // 1) Média Geral: média do valor médio do kWh de todas as faturas cadastradas
+      const sumRatesAll = sorted.reduce((acc, inv) => acc + (Number(inv.avgRate) || 0), 0);
+      const avgRateAll = sumRatesAll / sorted.length;
+
+      // 2) Média Últimas 3 Faturas
+      const last3 = sorted.slice(0, 3);
+      const sumRates3 = last3.reduce((acc, inv) => acc + (Number(inv.avgRate) || 0), 0);
+      const avgRateLast3 = sumRates3 / last3.length;
+
+      // 3) Pior Média do Histórico: maior valor médio do kWh registrado entre todas as faturas
+      const worstInvoice = sorted.reduce((maxInv, inv) => (Number(inv.avgRate) > Number(maxInv.avgRate) ? inv : maxInv), sorted[0]);
+      const worstRate = Number(worstInvoice.avgRate) || 0;
+
+      // 4) Última Fatura: valor médio do kWh da última fatura fechada
+      const lastInvoice = sorted[0];
+      const lastRate = Number(lastInvoice.avgRate) || 0;
+
+      const kwhToMultiply = estimated30d !== null ? estimated30d : 0;
+
+      const scenarios = [
+        {
+          id: 'geral',
+          name: 'Média Geral',
+          subtitle: `Média das ${sorted.length} fatura(s) do histórico`,
+          rate: avgRateAll,
+          estimatedCost: kwhToMultiply * avgRateAll
+        },
+        {
+          id: 'ultimas3',
+          name: 'Média Últimas 3 Faturas',
+          subtitle: `Baseada nas últimas ${last3.length} fatura(s)`,
+          rate: avgRateLast3,
+          estimatedCost: kwhToMultiply * avgRateLast3
+        },
+        {
+          id: 'pior',
+          name: 'Pior Média do Histórico',
+          subtitle: `Maior tarifa média (${formatDateBR(worstInvoice.endDate)})`,
+          rate: worstRate,
+          estimatedCost: kwhToMultiply * worstRate
+        },
+        {
+          id: 'ultima',
+          name: 'Última Fatura',
+          subtitle: `Fechamento em ${formatDateBR(lastInvoice.endDate)}`,
+          rate: lastRate,
+          estimatedCost: kwhToMultiply * lastRate
+        }
+      ];
+
+      // Ordenar da MAIOR estimativa para a MENOR estimativa
+      scenarios.sort((a, b) => {
+        const diffCost = b.estimatedCost - a.estimatedCost;
+        if (Math.abs(diffCost) > 0.0001) return diffCost;
+        return b.rate - a.rate;
+      });
+
+      return scenarios;
+    }
+
+    function renderInitialTab() {
+      const metrics = getCycleMetrics();
+      const { lastInv, baseReading, baseDate, hasUpdate, consumedKwh, elapsedDays, dailyAvg, estimated30d } = metrics;
+
+      // Informações do cabeçalho do ciclo em aberto
+      const baseLabelEl = document.getElementById('open-cycle-base-label');
+      const lastUpdateEl = document.getElementById('open-cycle-last-update-info');
+
+      if (lastInv) {
+        baseLabelEl.textContent = `Iniciado em ${formatDateBR(baseDate)} • Leitura base: ${baseReading} kWh`;
+      } else {
+        baseLabelEl.textContent = 'Nenhuma fatura fechada cadastrada (Base inicial: 0 kWh)';
+      }
+
+      if (hasUpdate) {
+        lastUpdateEl.innerHTML = `Última leitura: <strong>${appState.currentCycle.reading} kWh</strong> em <strong>${formatDateBR(appState.currentCycle.readingDate)}</strong>`;
+      } else {
+        lastUpdateEl.textContent = 'Nenhuma atualização de leitura registrada neste ciclo.';
+      }
+
+      // Alerta visual se a última leitura foi menor que a anterior
+      const warnBox = document.getElementById('reading-lower-warning');
+      if (appState.currentCycle.lowerWarning) {
+        warnBox.classList.remove('hidden');
+        document.getElementById('reading-lower-warning-text').textContent =
+          `Você informou ${appState.currentCycle.lowerWarning.newReading} kWh, valor menor que a leitura anterior (${appState.currentCycle.lowerWarning.prevReading} kWh). O cálculo foi atualizado normalmente.`;
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      // Cards de indicadores
+      document.getElementById('stat-consumed-kwh').textContent = hasUpdate ? formatNum(consumedKwh, 1) : '--';
+      document.getElementById('stat-consumed-sub').textContent = hasUpdate
+        ? `${appState.currentCycle.reading} kWh − ${baseReading} kWh`
+        : 'Toque em Atualizar Leitura';
+
+      document.getElementById('stat-elapsed-days').textContent = hasUpdate ? elapsedDays : '--';
+      document.getElementById('stat-elapsed-sub').textContent = (hasUpdate && baseDate)
+        ? `${formatDateBR(baseDate)} até ${formatDateBR(appState.currentCycle.readingDate)}`
+        : (hasUpdate ? 'Cadastre a fatura anterior para contar dias' : 'Aguardando leitura atual');
+
+      document.getElementById('stat-daily-avg').textContent = hasUpdate ? formatNum(dailyAvg, 2) : '--';
+      document.getElementById('stat-estimated-30d').textContent = hasUpdate ? formatNum(estimated30d, 1) : '--';
+
+      // Orçamento mensal no cabeçalho da tabela
+      const budget = Number(appState.monthlyBudget) || 0;
+      document.getElementById('display-monthly-budget').textContent = budget > 0 ? formatBRL(budget) : 'Não definido';
+
+      // Tabela de Estimativas
+      const tbody = document.getElementById('estimates-tbody');
+      tbody.innerHTML = '';
+
+      if (appState.invoices.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="px-5 py-8 text-center text-slate-400 text-xs">
+              Cadastre ao menos uma fatura fechada na aba <strong>Histórico de Faturas</strong> para calcular as estimativas de valor da conta.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      const scenarios = calculateEstimateScenarios(estimated30d);
+
+      scenarios.forEach((sc, index) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition';
+
+        let budgetHtml = '<span class="text-slate-400 text-xs">Sem orçamento</span>';
+        if (budget > 0 && hasUpdate) {
+          const diff = budget - sc.estimatedCost;
+          if (diff >= 0) {
+            budgetHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">Dentro (-${formatBRL(diff)})</span>`;
+          } else {
+            budgetHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400">Acima (+${formatBRL(Math.abs(diff))})</span>`;
+          }
+        } else if (budget > 0 && !hasUpdate) {
+          budgetHtml = `<span class="text-slate-400 text-xs">Orçamento: ${formatBRL(budget)}</span>`;
+        }
+
+        const badgeRank = index === 0
+          ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400">Maior</span>'
+          : '';
+
+        tr.innerHTML = `
+          <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
+            <div class="font-bold text-slate-800 dark:text-slate-100 flex items-center">${sc.name}${badgeRank}</div>
+            <div class="text-[11px] text-slate-400">${sc.subtitle}</div>
+          </td>
+          <td class="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap font-semibold text-amber-600 dark:text-amber-400">${formatRateBRL(sc.rate)}</td>
+          <td class="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap font-extrabold text-sm sm:text-base ${hasUpdate ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
+            ${hasUpdate ? formatBRL(sc.estimatedCost) : '--'}
+          </td>
+          <td class="px-4 sm:px-5 py-3.5 text-center whitespace-nowrap">${budgetHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==================== HISTÓRICO DE FATURAS & MODAL DE FATURA ====================
+    function renderHistoryTab() {
+      const sorted = sortInvoicesDesc(appState.invoices);
+      const listEl = document.getElementById('invoices-list');
+      const summaryBar = document.getElementById('history-summary-bar');
+
+      if (sorted.length === 0) {
+        summaryBar.classList.add('hidden');
+        listEl.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200/80 dark:border-slate-800">
+            <p class="text-slate-500 dark:text-slate-400 text-sm">Nenhuma fatura fechada cadastrada ainda.</p>
+            <p class="text-xs text-slate-400 mt-1">Clique em <strong>Cadastrar Fatura Fechada</strong> para registrar suas contas anteriores.</p>
+          </div>
+        `;
+        return;
+      }
+
+      summaryBar.classList.remove('hidden');
+      const totalKwh = sorted.reduce((acc, i) => acc + (Number(i.consumedKwh) || 0), 0);
+      const totalCost = sorted.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+      const sumRates = sorted.reduce((acc, i) => acc + (Number(i.avgRate) || 0), 0);
+
+      document.getElementById('hist-stat-count').textContent = sorted.length;
+      document.getElementById('hist-stat-avg-kwh').textContent = `${formatNum(totalKwh / sorted.length, 1)} kWh`;
+      document.getElementById('hist-stat-avg-rate').textContent = formatRateBRL(sumRates / sorted.length);
+      document.getElementById('hist-stat-avg-cost').textContent = formatBRL(totalCost / sorted.length);
+
+      listEl.innerHTML = '';
+
+      sorted.forEach((inv, idx) => {
+        const isLastInvoice = idx === 0; // A mais recente do histórico
+        const row = document.createElement('div');
+        row.className = 'bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:border-emerald-400/70 dark:hover:border-emerald-600/70 transition cursor-pointer';
+        row.title = 'Clique na linha para editar, excluir ou restaurar esta fatura';
+
+        // Ao clicar na linha, abre em modo de edição
+        row.addEventListener('click', () => {
+          openEditInvoiceModal(inv.id);
+        });
+
+        row.innerHTML = `
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center flex-wrap gap-2">
+                <span class="font-bold text-sm sm:text-base text-slate-900 dark:text-white">${formatDateBR(inv.startDate)} → ${formatDateBR(inv.endDate)}</span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  ${inv.days} dia(s)
+                </span>
+                ${isLastInvoice ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">Última Fatura</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Leitura: <strong class="text-slate-700 dark:text-slate-200">${inv.startReading}</strong> → <strong class="text-slate-700 dark:text-slate-200">${inv.endReading} kWh</strong>
+              </p>
+            </div>
+
+            <div class="grid grid-cols-3 sm:flex sm:items-center sm:justify-end gap-3 sm:gap-6 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 dark:border-slate-800">
+              <div>
+                <span class="block text-[10px] font-semibold uppercase text-slate-400">Consumo</span>
+                <span class="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 whitespace-nowrap">${formatNum(inv.consumedKwh, 1)} kWh</span>
+              </div>
+              <div class="text-center sm:text-left">
+                <span class="block text-[10px] font-semibold uppercase text-slate-400">Média / kWh</span>
+                <span class="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatRateBRL(inv.avgRate)}</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[10px] font-semibold uppercase text-slate-400">Valor Total</span>
+                <span class="text-sm sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${formatBRL(inv.amount)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function updateInvoiceModalPreview() {
+      const startDate = document.getElementById('invoice-start-date').value;
+      const endDate = document.getElementById('invoice-end-date').value;
+      const startReading = parseFloat(document.getElementById('invoice-start-reading').value) || 0;
+      const endReading = parseFloat(document.getElementById('invoice-end-reading').value) || 0;
+      const amount = parseCurrencyMask(document.getElementById('invoice-amount-input').value);
+
+      const days = (startDate && endDate) ? Math.max(0, calcDaysBetween(startDate, endDate)) : 0;
+      const consumedKwh = Math.max(0, endReading - startReading);
+      const avgRate = consumedKwh > 0 ? (amount / consumedKwh) : 0;
+
+      document.getElementById('preview-inv-days').textContent = days;
+      document.getElementById('preview-inv-kwh').textContent = `${formatNum(consumedKwh, 1)} kWh`;
+      document.getElementById('preview-inv-rate').textContent = formatRateBRL(avgRate);
+    }
+
+    // Abre modal para cadastrar nova fatura fechada
+    function openNewInvoiceModal() {
+      const lastInv = getLastClosedInvoice();
+      const today = getTodayISO();
+
+      document.getElementById('modal-invoice-title').textContent = 'Cadastrar Fatura Fechada';
+      document.getElementById('invoice-edit-id').value = '';
+      document.getElementById('invoice-mode').value = 'new';
+
+      document.getElementById('invoice-start-date').value = lastInv ? lastInv.endDate : today;
+      document.getElementById('invoice-end-date').value = today;
+      document.getElementById('invoice-start-reading').value = lastInv ? lastInv.endReading : '';
+      document.getElementById('invoice-end-reading').value = '';
+      setCurrencyInputValue(document.getElementById('invoice-amount-input'), 0);
+
+      document.getElementById('invoice-actions-create').classList.remove('hidden');
+      document.getElementById('invoice-actions-edit').classList.add('hidden');
+      document.getElementById('btn-submit-invoice').textContent = 'Cadastrar Fatura';
+
+      updateInvoiceModalPreview();
+      openModal('modal-invoice');
+    }
+
+    // Abre modal para FECHAR a fatura atual em aberto (pré-preenchido)
+    function openCloseInvoiceModal() {
+      const lastInv = getLastClosedInvoice();
+      const today = getTodayISO();
+
+      document.getElementById('modal-invoice-title').textContent = 'Fechar Fatura Atual';
+      document.getElementById('invoice-edit-id').value = '';
+      document.getElementById('invoice-mode').value = 'close_open';
+
+      document.getElementById('invoice-start-date').value = lastInv ? lastInv.endDate : today;
+      document.getElementById('invoice-end-date').value = appState.currentCycle.readingDate || today;
+      document.getElementById('invoice-start-reading').value = lastInv ? lastInv.endReading : 0;
+      document.getElementById('invoice-end-reading').value = appState.currentCycle.reading !== null ? appState.currentCycle.reading : '';
+      setCurrencyInputValue(document.getElementById('invoice-amount-input'), 0);
+
+      document.getElementById('invoice-actions-create').classList.remove('hidden');
+      document.getElementById('invoice-actions-edit').classList.add('hidden');
+      document.getElementById('btn-submit-invoice').textContent = 'Fechar Fatura';
+
+      updateInvoiceModalPreview();
+      openModal('modal-invoice');
+    }
+
+    // Abre modal em modo de edição ao clicar numa linha do histórico
+    function openEditInvoiceModal(invoiceId) {
+      const sorted = sortInvoicesDesc(appState.invoices);
+      const inv = sorted.find(i => i.id === invoiceId);
+      if (!inv) return;
+
+      const isLastInvoice = sorted.length > 0 && sorted[0].id === inv.id;
+
+      document.getElementById('modal-invoice-title').textContent = 'Editar Fatura Fechada';
+      document.getElementById('invoice-edit-id').value = inv.id;
+      document.getElementById('invoice-mode').value = 'edit';
+
+      document.getElementById('invoice-start-date').value = inv.startDate;
+      document.getElementById('invoice-end-date').value = inv.endDate;
+      document.getElementById('invoice-start-reading').value = inv.startReading;
+      document.getElementById('invoice-end-reading').value = inv.endReading;
+      setCurrencyInputValue(document.getElementById('invoice-amount-input'), inv.amount);
+
+      document.getElementById('invoice-actions-create').classList.add('hidden');
+      document.getElementById('invoice-actions-edit').classList.remove('hidden');
+
+      // Exibe o botão "Restaurar para em aberto" apenas na última fatura do histórico
+      const restoreBtn = document.getElementById('btn-restore-last-invoice');
+      if (restoreBtn) {
+        restoreBtn.classList.toggle('hidden', !isLastInvoice);
+      }
+
+      updateInvoiceModalPreview();
+      openModal('modal-invoice');
+    }
+
+    function confirmRestoreFromEditModal() {
+      const editId = document.getElementById('invoice-edit-id').value;
+      if (!editId) return;
+      closeModal('modal-invoice');
+      confirmRestoreLastInvoice(editId);
+    }
+
+    function handleSaveInvoice() {
+      const mode = document.getElementById('invoice-mode').value;
+      const editId = document.getElementById('invoice-edit-id').value;
+      const startDate = document.getElementById('invoice-start-date').value;
+      const endDate = document.getElementById('invoice-end-date').value;
+      const startReadingRaw = document.getElementById('invoice-start-reading').value;
+      const endReadingRaw = document.getElementById('invoice-end-reading').value;
+      const startReading = parseFloat(startReadingRaw);
+      const endReading = parseFloat(endReadingRaw);
+      const amount = parseCurrencyMask(document.getElementById('invoice-amount-input').value);
+
+      if (!startDate || !endDate) {
+        showToast('Informe o período inicial e a data de fechamento.', 'error');
+        return;
+      }
+      if (endDate <= startDate) {
+        showToast('A data de fechamento deve ser posterior à data inicial.', 'error');
+        return;
+      }
+      if (startReadingRaw === '' || isNaN(startReading) || startReading < 0 || endReadingRaw === '' || isNaN(endReading) || endReading < 0) {
+        showToast('Informe valores válidos para as leituras inicial e final.', 'error');
+        return;
+      }
+      if (endReading < startReading) {
+        showToast('A leitura final não pode ser menor que a leitura inicial.', 'error');
+        return;
+      }
+
+      const days = calcDaysBetween(startDate, endDate);
+      const consumedKwh = endReading - startReading;
+      const avgRate = consumedKwh > 0 ? (amount / consumedKwh) : 0;
+
+      const invoicePayload = {
+        id: editId || generateId('inv'),
+        startDate,
+        endDate,
+        startReading,
+        endReading,
+        amount,
+        days,
+        consumedKwh,
+        avgRate
+      };
+
+      // Se estiver fechando a fatura atual pela tela inicial, pede confirmação
+      if (mode === 'close_open') {
+        document.getElementById('confirm-title').textContent = 'Fechar Fatura Atual';
+        document.getElementById('confirm-message').innerHTML =
+          `Tem certeza que deseja fechar esta fatura (${formatDateBR(startDate)} a ${formatDateBR(endDate)}) com consumo de <strong>${formatNum(consumedKwh, 1)} kWh</strong> e valor de <strong>${formatBRL(amount)}</strong>?<br><br><span class="text-xs text-slate-500">Ela será salva no histórico e um novo mês será iniciado automaticamente.</span>`;
+
+        const confirmBtn = document.getElementById('confirm-action-btn');
+        confirmBtn.className = 'px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold';
+        confirmBtn.onclick = () => {
+          appState.invoices.push(invoicePayload);
+          // Inicia novo ciclo limpo usando a nova leitura e data de fechamento como base
+          appState.currentCycle = {
+            reading: null,
+            readingDate: '',
+            lowerWarning: null
+          };
+          saveState();
+          closeModal('modal-confirm');
+          closeModal('modal-invoice');
+          renderInitialTab();
+          renderHistoryTab();
+          showToast('Fatura fechada com sucesso e novo ciclo iniciado!');
+        };
+        openModal('modal-confirm');
+        return;
+      }
+
+      if (mode === 'edit' && editId) {
+        const idx = appState.invoices.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          appState.invoices[idx] = invoicePayload;
+        }
+        saveState();
+        closeModal('modal-invoice');
+        renderHistoryTab();
+        renderInitialTab();
+        showToast('Fatura atualizada com sucesso!');
+      } else {
+        appState.invoices.push(invoicePayload);
+        saveState();
+        closeModal('modal-invoice');
+        renderHistoryTab();
+        renderInitialTab();
+        showToast('Fatura fechada cadastrada!');
+      }
+    }
+
+    function confirmDeleteInvoice() {
+      const editId = document.getElementById('invoice-edit-id').value;
+      const inv = appState.invoices.find(i => i.id === editId);
+      if (!inv) return;
+
+      document.getElementById('confirm-title').textContent = 'Excluir Fatura';
+      document.getElementById('confirm-message').innerHTML =
+        `Tem certeza que deseja excluir permanentemente a fatura de <strong>${formatDateBR(inv.startDate)} a ${formatDateBR(inv.endDate)}</strong> (${formatBRL(inv.amount)})?`;
+
+      const confirmBtn = document.getElementById('confirm-action-btn');
+      confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
+      confirmBtn.onclick = () => {
+        appState.invoices = appState.invoices.filter(i => i.id !== editId);
+        saveState();
+        closeModal('modal-confirm');
+        closeModal('modal-invoice');
+        renderHistoryTab();
+        renderInitialTab();
+        showToast('Fatura excluída.', 'info');
+      };
+      openModal('modal-confirm');
+    }
+
+    // Restaurar a última fatura fechada para em aberto
+    function confirmRestoreLastInvoice(invoiceId) {
+      const sorted = sortInvoicesDesc(appState.invoices);
+      if (sorted.length === 0 || sorted[0].id !== invoiceId) return;
+      const lastInv = sorted[0];
+
+      document.getElementById('confirm-title').textContent = 'Restaurar Última Fatura';
+      document.getElementById('confirm-message').innerHTML =
+        `Tem certeza que deseja restaurar a fatura de <strong>${formatDateBR(lastInv.startDate)} a ${formatDateBR(lastInv.endDate)}</strong> para em aberto?<br><br><span class="text-xs text-rose-600 dark:text-rose-400 font-semibold">Atenção: todos os dados da fatura que você já vinha atualizando na tela inicial serão apagados e substituídos por esta fatura.</span>`;
+
+      const confirmBtn = document.getElementById('confirm-action-btn');
+      confirmBtn.className = 'px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold';
+      confirmBtn.onclick = () => {
+        // Remove a última fatura do histórico
+        appState.invoices = appState.invoices.filter(i => i.id !== invoiceId);
+        // Apaga os dados atuais e traz os dados da fatura restaurada para acompanhamento em aberto
+        appState.currentCycle = {
+          reading: Number(lastInv.endReading),
+          readingDate: lastInv.endDate,
+          lowerWarning: null
+        };
+        saveState();
+        closeModal('modal-confirm');
+        switchTab('inicial');
+        showToast('Última fatura restaurada para em aberto!');
+      };
+      openModal('modal-confirm');
+    }
+
+    // ==================== CONFIGURAÇÕES (ORÇAMENTO, IDENTIDADE E BACKUP) ====================
+    function switchSettingsTab(name) {
+      document.querySelectorAll('.settings-pane').forEach(p => p.classList.toggle('hidden', p.id !== `settings-pane-${name}`));
+      document.querySelectorAll('.settings-tab').forEach(btn => {
+        const active = btn.dataset.settingsTab === name;
+        ['bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm'].forEach(c => btn.classList.toggle(c, active));
+        ['text-slate-600', 'dark:text-slate-400'].forEach(c => btn.classList.toggle(c, !active));
+      });
+      const isBackup = name === 'backup';
+      document.getElementById('settings-footer-save').classList.toggle('hidden', isBackup);
+      document.getElementById('settings-footer-close').classList.toggle('hidden', !isBackup);
+      if (isBackup) {
+        updateStorageSummary();
+        cloudRefreshUI();
+      }
+    }
+
+    function openSettingsModal() {
+      switchSettingsTab('orcamento');
+      setCurrencyInputValue(document.getElementById('settings-budget-input'), appState.monthlyBudget || 0);
+      document.getElementById('app-title-input').value = appState.appTitle || DEFAULT_APP_TITLE;
+      document.getElementById('app-subtitle-input').value = appState.appSubtitle || DEFAULT_APP_SUBTITLE;
+      openModal('modal-settings');
+    }
+
+    function saveSettings() {
+      const budget = parseCurrencyMask(document.getElementById('settings-budget-input').value);
+      appState.monthlyBudget = budget;
+      appState.appTitle = document.getElementById('app-title-input').value.trim() || DEFAULT_APP_TITLE;
+      appState.appSubtitle = document.getElementById('app-subtitle-input').value.trim() || DEFAULT_APP_SUBTITLE;
+
+      saveState();
+      applyBranding();
+      renderInitialTab();
+      closeModal('modal-settings');
+      showToast('Configurações salvas com sucesso!');
+    }
+
+    // ==================== BACKUP LOCAL (EXPORTAR / IMPORTAR / REINICIAR) ====================
+    function getBackupPayload() {
+      return JSON.stringify({
+        app: 'EnerControl',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: appState
+      }, null, 2);
+    }
+
+    function exportBackupFile() {
+      const jsonStr = getBackupPayload();
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `enercontrol_backup_${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Arquivo de backup baixado!');
+    }
+
+    function copyBackupText() {
+      const jsonStr = getBackupPayload();
+      const textarea = document.createElement('textarea');
+      textarea.value = jsonStr;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      showToast('Código de backup copiado!');
+    }
+
+    let pendingImport = null;
+
+    function cloneData(v) { return JSON.parse(JSON.stringify(v)); }
+
+    function mergeBackupData(work, incoming, mode) {
+      const replace = mode === 'replace';
+      const cf = { invoices: 0, cycle: 0, settings: 0 };
+
+      work.invoices = Array.isArray(work.invoices) ? work.invoices : [];
+      if (Array.isArray(incoming.invoices)) {
+        incoming.invoices.forEach(inv => {
+          if (!inv || !inv.startDate || !inv.endDate) return;
+          const ex = work.invoices.find(x => x.id === inv.id || (x.startDate === inv.startDate && x.endDate === inv.endDate));
+          if (!ex) {
+            const idFree = inv.id && !work.invoices.some(x => x.id === inv.id);
+            work.invoices.push({ ...inv, id: idFree ? inv.id : generateId('inv') });
+            return;
+          }
+          const differs = Number(ex.startReading) !== Number(inv.startReading) ||
+            Number(ex.endReading) !== Number(inv.endReading) ||
+            Number(ex.amount) !== Number(inv.amount);
+          if (!differs) return;
+          cf.invoices++;
+          if (replace) {
+            work.invoices[work.invoices.indexOf(ex)] = { ...inv, id: ex.id };
+          }
+        });
+        work.invoices = sortInvoicesDesc(work.invoices);
+      }
+
+      if (incoming.currentCycle && incoming.currentCycle.reading !== null && incoming.currentCycle.reading !== undefined) {
+        const hasCur = work.currentCycle && work.currentCycle.reading !== null;
+        if (!hasCur) {
+          work.currentCycle = cloneData(incoming.currentCycle);
+        } else if (Number(work.currentCycle.reading) !== Number(incoming.currentCycle.reading) || work.currentCycle.readingDate !== incoming.currentCycle.readingDate) {
+          cf.cycle++;
+          if (replace) work.currentCycle = cloneData(incoming.currentCycle);
+        }
+      }
+
+      const incBudget = Number(incoming.monthlyBudget) || 0;
+      const curBudget = Number(work.monthlyBudget) || 0;
+      if (incBudget > 0 && incBudget !== curBudget) {
+        if (curBudget === 0) {
+          work.monthlyBudget = incBudget;
+        } else {
+          cf.settings++;
+          if (replace) work.monthlyBudget = incBudget;
+        }
+      }
+
+      [['appTitle', DEFAULT_APP_TITLE], ['appSubtitle', DEFAULT_APP_SUBTITLE]].forEach(([k, def]) => {
+        const inc = String(incoming[k] || '').trim();
+        const cur = work[k] || def;
+        if (!inc || inc === cur) return;
+        if (cur === def) work[k] = inc;
+        else { cf.settings++; if (replace) work[k] = inc; }
+      });
+
+      if (replace && incoming.theme) work.theme = incoming.theme;
+      return cf;
+    }
+
+    function finalizeImport(incoming, mode) {
+      const work = cloneData(appState);
+      mergeBackupData(work, incoming, mode);
+      appState = work;
+      saveState();
+      applyTheme();
+      applyBranding();
+      closeModal('modal-settings');
+      switchTab('inicial');
+      showToast(mode === 'new' ? 'Importação concluída: apenas itens novos cadastrados.' : 'Backup restaurado com sucesso!');
+    }
+
+    function applyImportedData(rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        const incoming = parsed.data ? parsed.data : parsed;
+        if (!incoming || typeof incoming !== 'object' || (!Array.isArray(incoming.invoices) && !incoming.currentCycle && incoming.monthlyBudget === undefined)) {
+          throw new Error('Formato inválido');
+        }
+
+        const cf = mergeBackupData(cloneData(appState), incoming, 'new');
+        const total = Object.values(cf).reduce((a, n) => a + n, 0);
+        if (total === 0) {
+          finalizeImport(incoming, 'replace');
+          return;
+        }
+
+        const labels = {
+          invoices: 'fatura(s) fechada(s)',
+          cycle: 'acompanhamento(s) do ciclo atual',
+          settings: 'configuração(ões)'
+        };
+        const items = Object.keys(cf).filter(k => cf[k] > 0).map(k => `<li><strong>${cf[k]}</strong> ${labels[k]}</li>`).join('');
+        document.getElementById('import-choice-message').innerHTML =
+          `O backup contém dados que <strong>já existem</strong> e estão diferentes dos atuais:` +
+          `<ul class="list-disc pl-5 space-y-0.5">${items}</ul>` +
+          `<p class="text-xs text-slate-500 dark:text-slate-400"><strong>Substituir</strong> atualiza esses itens com os valores do backup. <strong>Cadastrar só o que é novo</strong> mantém os atuais e adiciona apenas o que não existe.</p>`;
+        pendingImport = incoming;
+        openModal('modal-import-choice');
+      } catch (e) {
+        showToast('Arquivo ou código de backup inválido.', 'error');
+      }
+    }
+
+    function confirmImportChoice(mode) {
+      closeModal('modal-import-choice');
+      const incoming = pendingImport;
+      pendingImport = null;
+      if (!incoming || mode === 'cancel') {
+        showToast('Importação cancelada.', 'info');
+        return;
+      }
+      finalizeImport(incoming, mode);
+    }
+
+    function importBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        applyImportedData(e.target.result);
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function importBackupText() {
+      const input = document.getElementById('backup-paste-input');
+      if (!input.value.trim()) {
+        showToast('Cole o código JSON antes de restaurar.', 'error');
+        return;
+      }
+      applyImportedData(input.value.trim());
+      input.value = '';
+    }
+
+    function openResetConfirmModal() {
+      document.getElementById('confirm-title').textContent = 'Reiniciar Tudo';
+      document.getElementById('confirm-message').innerHTML = 'Antes de limpar toda a memória guardada, <strong>um backup completo será baixado automaticamente</strong>.<br><br>Deseja baixar o backup agora e reiniciar todo o sistema limpo?';
+      const confirmBtn = document.getElementById('confirm-action-btn');
+      confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
+      confirmBtn.onclick = () => {
+        exportBackupFile();
+        localStorage.removeItem(STORAGE_KEY);
+        loadState();
+        applyBranding();
+        closeModal('modal-confirm');
+        closeModal('modal-settings');
+        switchTab('inicial');
+        showToast('Backup baixado e sistema reiniciado completamente limpo!', 'info');
+      };
+      openModal('modal-confirm');
+    }
+
+    // ==================== BACKUP NA NUVEM (SUPABASE) ====================
+    const CLOUD_CFG_KEY = 'enercontrol_cloud_cfg_v1';
+    const CLOUD_FILE = 'enercontrol_backup.json';
+    const CLOUD_DEFAULT_BUCKET = 'enercontrol-backups';
+    let cloudClient = null;
+    let cloudUser = null;
+    let cloudClientSig = '';
+    let cloudEditing = false;
+    let cloudFormFilled = false;
+    let cloudBusy = false;
+    let cloudPendingRestore = null;
+
+    function cloudLoadCfg() {
+      try {
+        const c = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || 'null');
+        if (c && typeof c === 'object') {
+          return {
+            url: c.url || '',
+            key: c.key || '',
+            bucket: c.bucket || CLOUD_DEFAULT_BUCKET,
+            email: c.email || '',
+            backupBeforeRestore: c.backupBeforeRestore !== false
+          };
+        }
+      } catch (e) { /* ignora */ }
+      return { url: '', key: '', bucket: CLOUD_DEFAULT_BUCKET, email: '', backupBeforeRestore: true };
+    }
+
+    function cloudSaveCfg(patch) {
+      const cfg = Object.assign(cloudLoadCfg(), patch);
+      try {
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+      } catch (e) {
+        showToast('Não foi possível salvar a configuração da nuvem.', 'error');
+      }
+      return cfg;
+    }
+
+    function cloudIsConfigured(cfg) { return !!(cfg.url && cfg.key); }
+
+    function cloudEscape(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function cloudErr(e) {
+      const msg = (e && e.message) ? e.message : String(e);
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'Sem conexão com a internet ou com o Supabase.';
+      return msg;
+    }
+
+    function cloudBytes(n) { return n < 1024 ? `${n} bytes` : `${(n / 1024).toFixed(2)} KB`; }
+
+    function cloudShowRestore(on) {
+      const box = document.getElementById('cloud-found-box');
+      if (box) box.classList.toggle('hidden', !on);
+    }
+
+    function cloudStatus(msg, type = 'info', showRestore = false) {
+      const el = document.getElementById('cloud-status');
+      if (!el) return;
+      const styles = {
+        success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300',
+        error: 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300',
+        warning: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
+        info: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+      };
+      el.className = `text-xs rounded-xl p-3 whitespace-pre-wrap break-words ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      cloudShowRestore(!!showRestore && !!cloudPendingRestore);
+    }
+
+    function cloudSetBusy(on) {
+      cloudBusy = on;
+      ['cloud-upload-btn', 'cloud-restore-btn', 'cloud-info-btn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = on;
+      });
+    }
+
+    async function cloudEnsureClient() {
+      const cfg = cloudLoadCfg();
+      if (!cloudIsConfigured(cfg)) return false;
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error('Biblioteca do Supabase não carregada. Verifique a internet e recarregue a página.');
+      }
+      const sig = cfg.url + '|' + cfg.key;
+      if (!cloudClient || cloudClientSig !== sig) {
+        cloudClient = window.supabase.createClient(cfg.url, cfg.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+        cloudClientSig = sig;
+        cloudUser = null;
+        const { data, error } = await cloudClient.auth.getSession();
+        if (error) throw error;
+        cloudUser = data.session ? data.session.user : null;
+      }
+      return true;
+    }
+
+    async function cloudReady() {
+      try {
+        const ok = await cloudEnsureClient();
+        if (!ok) {
+          cloudStatus('Configure a conexão com o Supabase primeiro.', 'warning');
+          cloudRefreshUI();
+          return false;
+        }
+        if (!cloudUser) {
+          cloudStatus('Sessão expirada. Informe a senha para entrar novamente.', 'warning');
+          cloudRefreshUI();
+          return false;
+        }
+        return true;
+      } catch (e) {
+        cloudStatus('Erro: ' + cloudErr(e), 'error');
+        return false;
+      }
+    }
+
+    function cloudPath() { return `${cloudUser.id}/${CLOUD_FILE}`; }
+
+    function cloudFillForm() {
+      const cfg = cloudLoadCfg();
+      document.getElementById('cloud-url-input').value = cfg.url;
+      document.getElementById('cloud-key-input').value = cfg.key;
+      document.getElementById('cloud-bucket-input').value = cfg.bucket;
+      document.getElementById('cloud-email-input').value = cfg.email;
+      document.getElementById('cloud-password-input').value = '';
+    }
+
+    function cloudDrawUI() {
+      const cfg = cloudLoadCfg();
+      const showForm = cloudEditing || !cloudIsConfigured(cfg) || !cloudUser;
+      const formBox = document.getElementById('cloud-config-box');
+      const actionsBox = document.getElementById('cloud-actions-box');
+      if (!formBox || !actionsBox) return;
+      formBox.classList.toggle('hidden', !showForm);
+      actionsBox.classList.toggle('hidden', showForm);
+      if (showForm && !cloudFormFilled) { cloudFillForm(); cloudFormFilled = true; }
+      if (!showForm) cloudFormFilled = false;
+      document.getElementById('cloud-cancel-edit-btn').classList.toggle('hidden', !(cloudEditing && cloudUser));
+      document.getElementById('cloud-user-label').textContent = cloudUser ? (cloudUser.email || cfg.email || '') : '';
+      if (showForm) cloudShowRestore(false);
+    }
+
+    function cloudRefreshUI() {
+      cloudDrawUI();
+      const cfg = cloudLoadCfg();
+      if (cloudIsConfigured(cfg) && !cloudClient) {
+        cloudEnsureClient().then(cloudDrawUI).catch(() => cloudDrawUI());
+      }
+    }
+
+    async function cloudSaveAndConnect() {
+      if (cloudBusy) return;
+      const url = document.getElementById('cloud-url-input').value.trim().replace(/\/+$/, '').replace(/\/(rest|auth|storage)\/v1$/, '');
+      const key = document.getElementById('cloud-key-input').value.trim();
+      const bucket = document.getElementById('cloud-bucket-input').value.trim() || CLOUD_DEFAULT_BUCKET;
+      const email = document.getElementById('cloud-email-input').value.trim();
+      const password = document.getElementById('cloud-password-input').value;
+
+      if (!url || !key) { cloudStatus('Informe o Project URL e a Publishable key.', 'error'); return; }
+      if (!/^https?:\/\//i.test(url)) { cloudStatus('O Project URL deve começar com https://', 'error'); return; }
+      if (/service_role|sb_secret_/i.test(key)) { cloudStatus('Essa parece ser uma chave secreta. Use somente a Publishable key.', 'error'); return; }
+      if (!email) { cloudStatus('Informe o e-mail cadastrado no Supabase.', 'error'); return; }
+
+      const old = cloudLoadCfg();
+      const connChanged = old.url !== url || old.key !== key || old.bucket !== bucket;
+      const emailChanged = old.email.toLowerCase() !== email.toLowerCase();
+      if (connChanged || emailChanged || password) cloudPendingRestore = null;
+      cloudSetBusy(true);
+      cloudStatus('Conectando...', 'info');
+      try {
+        if (cloudClient && (connChanged || (emailChanged && password))) {
+          try { await cloudClient.auth.signOut({ scope: 'local' }); } catch (e) { /* ignora */ }
+        }
+        if (connChanged || emailChanged) { cloudClient = null; cloudUser = null; cloudClientSig = ''; }
+        cloudSaveCfg({ url, key, bucket, email });
+        await cloudEnsureClient();
+
+        if (password) {
+          const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          cloudUser = data.user;
+        } else if (!cloudUser) {
+          cloudStatus('Configuração salva. Informe a senha para entrar.', 'warning');
+          cloudDrawUI();
+          return;
+        }
+        document.getElementById('cloud-password-input').value = '';
+        cloudEditing = false;
+        cloudFormFilled = false;
+        cloudDrawUI();
+        cloudStatus('Conectado. A configuração ficou salva neste navegador.', 'success');
+        showToast('Conectado à nuvem!');
+      } catch (e) {
+        cloudUser = null;
+        cloudDrawUI();
+        cloudStatus('Falha ao conectar: ' + cloudErr(e), 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    function cloudEditConfig() {
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
+      cloudEditing = true;
+      cloudFormFilled = false;
+      cloudDrawUI();
+    }
+
+    function cloudCancelEdit() {
+      cloudEditing = false;
+      cloudFormFilled = false;
+      cloudDrawUI();
+    }
+
+    async function cloudLogout() {
+      try {
+        if (cloudClient) {
+          const { error } = await cloudClient.auth.signOut();
+          if (error) throw error;
+        }
+        cloudUser = null;
+        cloudPendingRestore = null;
+        cloudEditing = false;
+        cloudFormFilled = false;
+        cloudDrawUI();
+        cloudStatus('Sessão encerrada. A configuração continua salva; basta informar a senha para entrar.', 'info');
+      } catch (e) {
+        cloudStatus('Erro ao sair: ' + cloudErr(e), 'error');
+      }
+    }
+
+    async function cloudUpload() {
+      if (cloudBusy || !(await cloudReady())) return;
+      const cfg = cloudLoadCfg();
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
+      cloudSetBusy(true);
+      cloudStatus('Enviando backup...', 'info');
+      try {
+        const text = getBackupPayload();
+        const blob = new Blob([text], { type: 'application/json' });
+        const { error } = await cloudClient.storage.from(cfg.bucket).upload(cloudPath(), blob, {
+          contentType: 'application/json',
+          upsert: true,
+          cacheControl: '0'
+        });
+        if (error) throw error;
+        cloudStatus(`Backup enviado com sucesso.\nData: ${new Date().toLocaleString('pt-BR')}\nTamanho: ${cloudBytes(blob.size)}`, 'success');
+        showToast('Backup enviado para a nuvem!');
+      } catch (e) {
+        cloudStatus('Falha no envio: ' + cloudErr(e) + '\nConfira o nome do bucket e as políticas de Storage.', 'error');
+        showToast('Falha ao enviar o backup.', 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    async function cloudInfo() {
+      if (cloudBusy || !(await cloudReady())) return;
+      const cfg = cloudLoadCfg();
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
+      cloudSetBusy(true);
+      cloudStatus('Consultando backup...', 'info');
+      try {
+        const { data, error } = await cloudClient.storage.from(cfg.bucket).list(cloudUser.id, { search: CLOUD_FILE });
+        if (error) throw error;
+        const file = (data || []).find(item => item.name === CLOUD_FILE);
+        if (!file) {
+          cloudStatus('Ainda não existe backup na nuvem para este usuário.', 'warning');
+          return;
+        }
+
+        let parsed, text;
+        try {
+          const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+          if (dl.error) throw dl.error;
+          text = await dl.data.text();
+          parsed = JSON.parse(text);
+          cloudValidateBackup(parsed);
+        } catch (e) {
+          cloudStatus('Backup encontrado na nuvem, mas não foi possível validá-lo: ' + cloudErr(e), 'error');
+          return;
+        }
+
+        const d = parsed.data;
+        const size = file.metadata && file.metadata.size != null ? cloudBytes(file.metadata.size) : cloudBytes(new Blob([text]).size);
+        const when = file.updated_at ? new Date(file.updated_at).toLocaleString('pt-BR') : 'não informada';
+        const generated = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('pt-BR') : 'não informada';
+
+        const statusMsg = `Backup encontrado na nuvem.\nÚltima atualização: ${when}\nTamanho: ${size}`;
+        cloudPendingRestore = {
+          data: d,
+          statusMsg,
+          summaryHtml:
+            `<div>Backup gerado em: <strong>${cloudEscape(generated)}</strong></div>` +
+            `<div>Tamanho: <strong>${cloudEscape(size)}</strong></div>` +
+            `<div><strong>${(d.invoices || []).length}</strong> fatura(s) fechada(s) · Orçamento: <strong>${cloudEscape(formatBRL(d.monthlyBudget || 0))}</strong></div>`
+        };
+        cloudStatus(statusMsg, 'success', true);
+      } catch (e) {
+        cloudPendingRestore = null;
+        cloudStatus('Falha na consulta: ' + cloudErr(e), 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    function cloudValidateBackup(parsed) {
+      if (!parsed || parsed.app !== 'EnerControl' || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('O arquivo da nuvem não é um backup do EnerControl.');
+      }
+      const d = parsed.data;
+      if (d.invoices !== undefined && !Array.isArray(d.invoices)) {
+        throw new Error('Backup da nuvem com formato inválido.');
+      }
+    }
+
+    function cloudRestoreStart() {
+      if (cloudBusy) return;
+      const p = cloudPendingRestore;
+      if (!p) {
+        cloudShowRestore(false);
+        cloudStatus('Consulte o backup na nuvem antes de restaurar.', 'warning');
+        return;
+      }
+      document.getElementById('cloud-restore-summary').innerHTML = p.summaryHtml;
+      document.getElementById('cloud-restore-backup-check').checked = cloudLoadCfg().backupBeforeRestore;
+      openModal('modal-cloud-restore');
+    }
+
+    function cloudSaveBackupChoice() {
+      cloudSaveCfg({ backupBeforeRestore: document.getElementById('cloud-restore-backup-check').checked });
+    }
+
+    function cloudCancelRestore() {
+      closeModal('modal-cloud-restore');
+      if (cloudPendingRestore) cloudStatus('Restauração cancelada. Nenhum dado foi alterado.\n\n' + cloudPendingRestore.statusMsg, 'info', true);
+      else cloudStatus('Restauração cancelada. Nenhum dado foi alterado.', 'info');
+    }
+
+    function cloudConfirmRestore() {
+      const p = cloudPendingRestore;
+      if (!p) { closeModal('modal-cloud-restore'); return; }
+      const wantsLocalBackup = document.getElementById('cloud-restore-backup-check').checked;
+      cloudSaveCfg({ backupBeforeRestore: wantsLocalBackup });
+      cloudPendingRestore = null;
+      closeModal('modal-cloud-restore');
+
+      const previous = localStorage.getItem(STORAGE_KEY);
+      try {
+        if (wantsLocalBackup) exportBackupFile();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(p.data));
+        loadState();
+        saveState();
+        applyTheme();
+        applyBranding();
+        closeModal('modal-settings');
+        switchTab('inicial');
+        showToast('Backup da nuvem restaurado com sucesso!');
+        cloudStatus('Backup da nuvem restaurado com sucesso.', 'success');
+      } catch (e) {
+        try {
+          if (previous !== null) localStorage.setItem(STORAGE_KEY, previous);
+          loadState();
+          applyTheme();
+          applyBranding();
+        } catch (e2) { /* ignora */ }
+        showToast('Não foi possível restaurar o backup. Seus dados foram mantidos.', 'error');
+        cloudStatus('Falha ao restaurar: ' + cloudErr(e), 'error');
+      }
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      applyBranding();
+      attachCurrencyMask('invoice-amount-input', updateInvoiceModalPreview);
+      attachCurrencyMask('settings-budget-input');
+
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+      switchTab('inicial');
+    });
+  </script>
+</body>
+</html>
