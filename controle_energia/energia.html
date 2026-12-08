@@ -228,7 +228,14 @@
             Orçamento Mensal: <span id="display-monthly-budget" class="font-bold text-emerald-600 dark:text-emerald-400">Não definido</span>
           </button>
         </div>
-        <div class="overflow-x-auto">
+
+        <!-- Visualização Mobile (Cards adaptados à largura da tela, sem barra de rolagem horizontal) -->
+        <div id="estimates-mobile-list" class="sm:hidden divide-y divide-slate-100 dark:divide-slate-800">
+          <!-- Preenchido via JS -->
+        </div>
+
+        <!-- Visualização Desktop/Tablet (Tabela) -->
+        <div class="hidden sm:block overflow-x-auto">
           <table class="w-full text-xs sm:text-sm text-left">
             <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] sm:text-xs uppercase">
               <tr>
@@ -1171,17 +1178,25 @@
       const budget = Number(appState.monthlyBudget) || 0;
       document.getElementById('display-monthly-budget').textContent = budget > 0 ? formatBRL(budget) : 'Não definido';
 
-      // Tabela de Estimativas
+      // Estimativas (Mobile adaptado sem rolagem horizontal + Tabela desktop)
       const tbody = document.getElementById('estimates-tbody');
+      const mobileList = document.getElementById('estimates-mobile-list');
       tbody.innerHTML = '';
+      mobileList.innerHTML = '';
 
       if (appState.invoices.length === 0) {
+        const emptyMsg = 'Cadastre ao menos uma fatura fechada na aba <strong>Histórico de Faturas</strong> para calcular as estimativas de valor da conta.';
         tbody.innerHTML = `
           <tr>
             <td colspan="4" class="px-5 py-8 text-center text-slate-400 text-xs">
-              Cadastre ao menos uma fatura fechada na aba <strong>Histórico de Faturas</strong> para calcular as estimativas de valor da conta.
+              ${emptyMsg}
             </td>
           </tr>
+        `;
+        mobileList.innerHTML = `
+          <div class="px-4 py-8 text-center text-slate-400 text-xs">
+            ${emptyMsg}
+          </div>
         `;
         return;
       }
@@ -1189,9 +1204,6 @@
       const scenarios = calculateEstimateScenarios(estimated30d);
 
       scenarios.forEach((sc, index) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition';
-
         let budgetHtml = '<span class="text-slate-400 text-xs">Sem orçamento</span>';
         if (budget > 0 && hasUpdate) {
           const diff = budget - sc.estimatedCost;
@@ -1208,14 +1220,45 @@
           ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400">Maior</span>'
           : '';
 
+        const estimatedCostClass = hasUpdate ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400';
+        const estimatedCostText = hasUpdate ? formatBRL(sc.estimatedCost) : '--';
+
+        // Item Mobile (mesmo padrão adaptado do Histórico de Faturas)
+        const mobileItem = document.createElement('div');
+        mobileItem.className = 'p-4 space-y-2.5';
+        mobileItem.innerHTML = `
+          <div class="space-y-1">
+            <div class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center flex-wrap">${sc.name}${badgeRank}</div>
+            <div class="text-xs text-slate-400">${sc.subtitle}</div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 items-center">
+            <div>
+              <span class="block text-[10px] font-semibold uppercase text-slate-400">Média / kWh</span>
+              <span class="text-xs font-bold text-amber-600 dark:text-amber-400">${formatRateBRL(sc.rate)}</span>
+            </div>
+            <div class="text-center">
+              <span class="block text-[10px] font-semibold uppercase text-slate-400">Estimada</span>
+              <span class="text-sm font-extrabold ${estimatedCostClass}">${estimatedCostText}</span>
+            </div>
+            <div class="text-right">
+              <span class="block text-[10px] font-semibold uppercase text-slate-400">Orçamento</span>
+              <div class="mt-0.5">${budgetHtml}</div>
+            </div>
+          </div>
+        `;
+        mobileList.appendChild(mobileItem);
+
+        // Linha Tabela Desktop/Tablet
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition';
         tr.innerHTML = `
           <td class="px-4 sm:px-5 py-3.5 whitespace-nowrap">
             <div class="font-bold text-slate-800 dark:text-slate-100 flex items-center">${sc.name}${badgeRank}</div>
             <div class="text-[11px] text-slate-400">${sc.subtitle}</div>
           </td>
           <td class="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap font-semibold text-amber-600 dark:text-amber-400">${formatRateBRL(sc.rate)}</td>
-          <td class="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap font-extrabold text-sm sm:text-base ${hasUpdate ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
-            ${hasUpdate ? formatBRL(sc.estimatedCost) : '--'}
+          <td class="px-3 sm:px-4 py-3.5 text-center whitespace-nowrap font-extrabold text-sm sm:text-base ${estimatedCostClass}">
+            ${estimatedCostText}
           </td>
           <td class="px-4 sm:px-5 py-3.5 text-center whitespace-nowrap">${budgetHtml}</td>
         `;
