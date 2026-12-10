@@ -3192,16 +3192,16 @@
         return;
       }
       if (isBudget) {
-        if (budgetValue <= 0) {
+        if (budgetValue < 0) {
           showToast('Informe o valor do orçamento.', 'error');
           return;
         }
-        if (status === 'pago' && value <= 0) {
+        if (status === 'pago' && value < 0) {
           showToast('Informe o valor real da conta para marcá-la como paga.', 'error');
           return;
         }
-      } else if (value <= 0) {
-        showToast('Informe um valor válido maior que zero.', 'error');
+      } else if (value < 0) {
+        showToast('Informe um valor válido.', 'error');
         return;
       }
       const paidDate = status === 'pago' ? (document.getElementById('bill-paid-date-input').value || '') : '';
