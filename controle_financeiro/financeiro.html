@@ -3917,6 +3917,10 @@
         if (error) throw error;
         cloudStatus(`Backup enviado com sucesso.\nData: ${new Date().toLocaleString('pt-BR')}\nTamanho: ${cloudBytes(blob.size)}`, 'success');
         showToast('Backup enviado para a nuvem!');
+
+        setTimeout(() => {
+          closeModal('modal-sync');
+        }, 1000);
       } catch (e) {
         cloudStatus('Falha no envio: ' + cloudErr(e) + '\nConfira o nome do bucket e as políticas de Storage.', 'error');
         showToast('Falha ao enviar o backup.', 'error');
