@@ -1365,10 +1365,28 @@
         </button>
       </div>
       <input type="hidden" id="bill-edit-id" />
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+          Vincular a Gasto Fixo (opcional)
+        </label>
+        <select
+          id="bill-fixed-expense-select"
+          onchange="onBillFixedExpenseChange()"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        >
+          <option value="">— Nenhum gasto fixo —</option>
+        </select>
+        <p class="text-[11px] text-slate-400 mt-1">
+          Cada gasto fixo pode ser vinculado a apenas uma conta.
+        </p>
+      </div>
+
       <div>
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Conta</label>
         <input type="text" id="bill-name-input" placeholder="Ex: Cartão Nubank, Empréstimo, Aluguel..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       </div>
+
       <div>
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tipo do Valor</label>
         <div class="grid grid-cols-2 gap-2">
@@ -3120,6 +3138,17 @@
         const awaiting = billIsAwaiting(b);
         const payer = p.payers.find(x => x.id === b.payerId);
         const dest = p.destinations.find(x => x.id === b.destId);
+
+        const linkedFixedExpense = b.fixedExpenseId
+          ? appState.fixedExpenses.find(i => i.id === b.fixedExpenseId)
+          : null;
+
+        const billDisplayName = linkedFixedExpense
+          ? linkedFixedExpense.account
+          : b.name;
+
+        const billPrefix = linkedFixedExpense ? '📌 ' : '';
+
         const rowBg = paid
           ? 'bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
           : awaiting
@@ -3134,7 +3163,7 @@
         const label = paid ? 'Pago' : (awaiting ? 'Aguardando Confirmação' : 'A Pagar');
         return `
           <tr onclick="openBillModal('${b.id}')" title="Clique para abrir" class="${rowBg} cursor-pointer transition">
-            <td class="px-5 py-3.5 font-semibold text-slate-800 dark:text-slate-100 col-left">${escHtml(b.name)}</td>
+            <td class="px-5 py-3.5 font-semibold text-slate-800 dark:text-slate-100 col-left">${billPrefix}${escHtml(billDisplayName)}</td>
             <td class="px-4 py-3.5 text-right font-bold ${valCls}">${formatBRL(billEffectiveValue(b))}</td>
             <td class="px-4 py-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300">${payer ? escHtml(payer.name) : '<span class="italic text-slate-400">Não definido</span>'}</td>
             <td class="px-4 py-3.5 text-center">
@@ -3145,6 +3174,55 @@
           </tr>`;
       }).join('');
     }
+
+
+    // ==================== VÍNCULO COM GASTOS FIXOS ====================
+
+    function populateBillFixedExpenseSelect(selectedId = '', currentBillId = '') {
+      const select = document.getElementById('bill-fixed-expense-select');
+      const p = getPayments();
+
+      // Identifica os gastos fixos já utilizados por outras contas
+      const usedIds = p.bills
+        .filter(b => b.id !== currentBillId)
+        .map(b => b.fixedExpenseId)
+        .filter(Boolean);
+
+      // Mantém disponível o gasto da própria conta durante a edição
+      const available = appState.fixedExpenses.filter(item =>
+        !usedIds.includes(item.id) || item.id === selectedId
+      );
+
+      select.innerHTML =
+        '<option value="">— Nenhum gasto fixo —</option>' +
+        available.map(item =>
+          `<option value="${item.id}" ${item.id === selectedId ? 'selected' : ''}>${escHtml(item.account)}</option>`
+        ).join('');
+
+      select.value = selectedId || '';
+    }
+
+    function onBillFixedExpenseChange() {
+      const fixedId = document.getElementById('bill-fixed-expense-select').value;
+      const nameInput = document.getElementById('bill-name-input');
+
+      if (fixedId) {
+        const fixed = appState.fixedExpenses.find(i => i.id === fixedId);
+
+        if (fixed) {
+          nameInput.value = fixed.account;
+          nameInput.disabled = true;
+        } else {
+          nameInput.disabled = false;
+        }
+      } else {
+        nameInput.disabled = false;
+      }
+
+      nameInput.classList.toggle('opacity-60', nameInput.disabled);
+      nameInput.classList.toggle('cursor-not-allowed', nameInput.disabled);
+    }
+
 
     function populatePartySelect(selectId, list, selectedId = '') {
       const select = document.getElementById(selectId);
@@ -3201,9 +3279,26 @@
       const p = getPayments();
       const b = editId ? p.bills.find(i => i.id === editId) : null;
       if (editId && !b) return;
+
       document.getElementById('modal-bill-title').textContent = b ? 'Editar Conta' : 'Nova Conta';
       document.getElementById('bill-edit-id').value = b ? b.id : '';
-      document.getElementById('bill-name-input').value = b ? b.name : '';
+
+      // Carrega os gastos fixos disponíveis para vinculação
+      populateBillFixedExpenseSelect(
+        b ? (b.fixedExpenseId || '') : '',
+        b ? b.id : ''
+      );
+
+      // Preenche o nome conforme o vínculo selecionado
+      const fixedExpense = b && b.fixedExpenseId
+        ? appState.fixedExpenses.find(i => i.id === b.fixedExpenseId)
+        : null;
+
+      document.getElementById('bill-name-input').value =
+        fixedExpense ? fixedExpense.account : (b ? b.name : '');
+
+      onBillFixedExpenseChange();
+
       const isBudget = !!b && b.valueType === 'budget';
       document.querySelector(`input[name="bill-value-type"][value="${isBudget ? 'budget' : 'final'}"]`).checked = true;
       setMoneyInputValue(document.getElementById('bill-value-input'), b ? b.value : 0);
@@ -3220,8 +3315,18 @@
 
     function saveBill() {
       const p = getPayments();
+
       const editId = document.getElementById('bill-edit-id').value;
-      const name = document.getElementById('bill-name-input').value.trim();
+      const fixedExpenseId = document.getElementById('bill-fixed-expense-select').value;
+
+      const fixedExpense = fixedExpenseId
+        ? appState.fixedExpenses.find(i => i.id === fixedExpenseId)
+        : null;
+
+      const name = fixedExpense
+        ? fixedExpense.account
+        : document.getElementById('bill-name-input').value.trim();
+
       const isBudget = getBillType() === 'budget';
       const value = parseMoneyMask(document.getElementById('bill-value-input').value);
       const budgetValue = isBudget ? parseMoneyMask(document.getElementById('bill-budget-input').value) : 0;
@@ -3229,10 +3334,20 @@
       const destId = document.getElementById('bill-dest-select').value;
       const status = document.querySelector('input[name="bill-status"]:checked').value;
 
-      if (!name) {
-        showToast('Informe o nome da conta.', 'error');
+
+      // Impede vincular um gasto fixo a mais de uma conta
+      if (fixedExpenseId && !fixedExpense) {
+        showToast('O gasto fixo selecionado não existe mais.', 'error');
         return;
       }
+
+      if (fixedExpenseId && p.bills.some(b =>
+        b.id !== editId && b.fixedExpenseId === fixedExpenseId
+      )) {
+        showToast('Esse gasto fixo já está vinculado a outra conta.', 'error');
+        return;
+      }
+
       if (isBudget) {
         if (budgetValue < 0) {
           showToast('Informe o valor do orçamento.', 'error');
@@ -3249,16 +3364,40 @@
       const paidDate = status === 'pago' ? (document.getElementById('bill-paid-date-input').value || '') : '';
       const valueType = isBudget ? 'budget' : 'final';
 
+
       if (editId) {
         const idx = p.bills.findIndex(i => i.id === editId);
         if (idx !== -1) {
-          p.bills[idx] = { id: editId, name, value, valueType, budgetValue, payerId, destId, status, paidDate };
+          p.bills[idx] = {
+            id: editId,
+            name,
+            fixedExpenseId: fixedExpenseId || '',
+            value,
+            valueType,
+            budgetValue,
+            payerId,
+            destId,
+            status,
+            paidDate
+          };
           showToast('Conta atualizada!');
         }
       } else {
-        p.bills.push({ id: generateId('bill'), name, value, valueType, budgetValue, payerId, destId, status, paidDate });
+        p.bills.push({
+          id: generateId('bill'),
+          name,
+          fixedExpenseId: fixedExpenseId || '',
+          value,
+          valueType,
+          budgetValue,
+          payerId,
+          destId,
+          status,
+          paidDate
+        });
         showToast('Conta cadastrada!');
       }
+
       saveState();
       closeModal('modal-bill');
       renderPayments();
@@ -3297,24 +3436,52 @@
         title: 'Concluir Pagamentos',
         html: `Tem certeza que deseja concluir os pagamentos do mês?<br><br>` +
           `• Todas as contas voltam para <strong>A Pagar</strong> e a data de pagamento é apagada<br>` +
-          `• Nas contas de <strong>orçamento</strong>, o valor real é zerado e volta a valer o valor do orçamento (<strong>Aguardando Confirmação</strong>)<br>` +
-          `• Contas de valor final mantêm o valor`,
+          `• Nas contas de <strong>orçamento</strong>, o valor real é zerado e o orçamento é mantido<br>` +
+          `• Nas contas vinculadas a <strong>gastos fixos</strong>, o valor é atualizado conforme o cadastro atual do gasto fixo<br>` +
+          `• Contas sem vínculo mantêm o comportamento atual`,
         btnText: 'Sim, Concluir',
         btnClass: 'bg-amber-600 hover:bg-amber-700',
         onConfirm: concludePayments
       });
     }
 
+
     function concludePayments() {
-      getPayments().bills.forEach(b => {
+      const p = getPayments();
+
+      p.bills.forEach(b => {
+        // 1. Todas as contas voltam para A Pagar
         b.status = 'pagar';
         b.paidDate = '';
-        if (b.valueType === 'budget') b.value = 0;
+
+        // 2. Procura o gasto fixo vinculado à conta
+        const fixedExpense = b.fixedExpenseId
+          ? appState.fixedExpenses.find(i => i.id === b.fixedExpenseId)
+          : null;
+
+        // 3. Contas vinculadas recebem o valor atual do gasto fixo
+        if (fixedExpense) {
+          if (b.valueType === 'budget') {
+            // Conta de orçamento: atualiza o orçamento
+            b.budgetValue = fixedExpense.value;
+
+            // Mantém o comportamento atual: zera o valor real
+            b.value = 0;
+          } else {
+            // Conta de valor final: atualiza o valor final
+            b.value = fixedExpense.value;
+          }
+        } else if (b.valueType === 'budget') {
+          // 4. Contas sem vínculo continuam com o comportamento atual
+          b.value = 0;
+        }
       });
+
       saveState();
       renderPayments();
-      showToast('Pagamentos concluídos! Contas voltaram para A Pagar.');
+      showToast('Pagamentos concluídos! Contas atualizadas e voltaram para A Pagar.');
     }
+
 
     function openPartyModal(kind, editId = null) {
       const p = getPayments();
