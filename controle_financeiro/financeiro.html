@@ -2118,9 +2118,23 @@
       foodRemEl.className = m.foodRemaining >= 0
         ? 'text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400'
         : 'text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400';
-      document.getElementById('dash-food-daily').textContent = m.foodBudget > 0
-        ? `Projeção: ${formatBRL(foodInfo.dailyRemaining)}/dia (${foodInfo.daysLeft}d)`
-        : 'Defina o limite em Configurações > Mês Atual';
+      const foodDailyEl = document.getElementById('dash-food-daily');
+
+      if (m.foodBudget > 0) {
+        const foodBalance = getFoodDaysBalance(m.foodBudget, m.foodRemaining);
+
+        foodDailyEl.textContent = `Projeção: ${
+          foodBalance.diffCents > 0 ? '+' : foodBalance.diffCents < 0 ? '−' : ''
+        }${formatBRL(Math.abs(foodBalance.diffCents) / 100)}`;
+
+        foodDailyEl.className = `text-xs font-bold mt-1.5 ${
+          foodBalance.diffCents >= 0
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : 'text-rose-600 dark:text-rose-400'
+        }`;
+      } else {
+        foodDailyEl.textContent = 'Defina o limite em Configurações > Mês Atual';
+      }
 
       const foodDaysEl = document.getElementById('dash-food-days');
       if (m.foodBudget > 0) {
@@ -2725,22 +2739,20 @@
       const r = getFoodDaysBalance(m.foodBudget, m.foodRemaining);
       const plural = n => (Math.abs(n) === 1 ? 'dia' : 'dias');
       detail.textContent = `Deveria ter ${formatBRL(r.expected)} hoje (${formatBRL(r.dailyBudget)}/dia × ${r.daysLeft} ${plural(r.daysLeft)}); você tem ${formatBRL(m.foodRemaining)}.`;
+      valEl.textContent = `${r.diffCents > 0 ? '+' : ''}${formatBRL(r.diffCents / 100)}`;
 
       if (r.days > 0) {
-        valEl.textContent = `+${r.days} ${plural(r.days)}`;
         valEl.className = base + 'text-emerald-600 dark:text-emerald-400';
         badge.textContent = 'Positivo';
         badge.className = badgeBase + 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400';
         msg.textContent = `Você está ${r.days} ${plural(r.days)} à frente do ritmo do orçamento.`;
       } else if (r.days === 0) {
-        valEl.textContent = '0 dias';
-        valEl.className = base + 'text-slate-900 dark:text-white';
+        valEl.className = base + 'text-emerald-600 dark:text-emerald-400';
         badge.textContent = 'Em dia';
         badge.className = badgeBase + 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400';
         msg.textContent = 'Seu saldo está dentro do ritmo do orçamento.';
       } else {
         const n = Math.abs(r.days);
-        valEl.textContent = `−${n} ${plural(n)}`;
         valEl.className = base + 'text-rose-600 dark:text-rose-400';
         badge.textContent = 'Negativo';
         badge.className = badgeBase + 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400';
