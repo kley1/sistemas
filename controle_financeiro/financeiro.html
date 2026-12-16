@@ -938,6 +938,14 @@
       </div>
 
       <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tipo</label>
+        <select id="food-exp-type-input" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <option value="saida" selected>Saída</option>
+          <option value="entrada">Entrada</option>
+        </select>
+      </div>
+
+      <div>
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor (R$)</label>
         <div class="relative">
           <span class="text-xs font-bold text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2">R$</span>
@@ -2037,7 +2045,7 @@
 
       // Alimentação
       const foodBudget = Number(appState.food.budget) || 0;
-      const foodSpent = appState.food.expenses.reduce((acc, i) => acc + (Number(i.value) || 0), 0);
+      const foodSpent = appState.food.expenses.reduce((acc, i) => acc + (i.type === 'entrada' ? -(Number(i.value) || 0) : (Number(i.value) || 0)), 0);
       const foodRemaining = foodBudget - foodSpent;
 
       // Entradas (valem para todos os meses)
@@ -2793,7 +2801,7 @@
         tr.innerHTML = `
           <td class="px-5 py-3 font-medium text-slate-600 dark:text-slate-300">${formatDateBR(item.date)}</td>
           <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">${item.desc}</td>
-          <td class="px-4 py-3 text-right font-bold text-amber-600 dark:text-amber-400">${formatBRL(item.value)}</td>
+          <td class="px-4 py-3 text-right font-bold ${item.type === 'entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${item.type === 'entrada' ? '+' : '-'} ${formatBRL(item.value)}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -2807,12 +2815,14 @@
         document.getElementById('food-exp-edit-id').value = item.id;
         document.getElementById('food-exp-date-input').value = item.date;
         document.getElementById('food-exp-desc-input').value = item.desc;
+        document.getElementById('food-exp-type-input').value = item.type === 'entrada' ? 'entrada' : 'saida';
         setMoneyInputValue(document.getElementById('food-exp-value-input'), item.value);
       } else {
         document.getElementById('modal-food-exp-title').textContent = 'Lançar Gasto de Alimentação';
         document.getElementById('food-exp-edit-id').value = '';
         document.getElementById('food-exp-date-input').value = getTodayISO();
         document.getElementById('food-exp-desc-input').value = '';
+        document.getElementById('food-exp-type-input').value = 'saida';
         document.getElementById('food-exp-value-input').value = '';
       }
       document.getElementById('food-exp-delete-btn').classList.toggle('hidden', !document.getElementById('food-exp-edit-id').value);
@@ -2823,6 +2833,7 @@
       const editId = document.getElementById('food-exp-edit-id').value;
       const date = document.getElementById('food-exp-date-input').value || getTodayISO();
       const desc = document.getElementById('food-exp-desc-input').value.trim();
+      const type = document.getElementById('food-exp-type-input').value === 'entrada' ? 'entrada' : 'saida';
       const value = parseMoneyMask(document.getElementById('food-exp-value-input').value);
 
       if (!desc) {
@@ -2837,11 +2848,11 @@
       if (editId) {
         const idx = appState.food.expenses.findIndex(i => i.id === editId);
         if (idx !== -1) {
-          appState.food.expenses[idx] = { id: editId, date, desc, value };
+          appState.food.expenses[idx] = { id: editId, date, desc, type, value };
           showToast('Lançamento atualizado!');
         }
       } else {
-        appState.food.expenses.push({ id: generateId('fe'), date, desc, value });
+        appState.food.expenses.push({ id: generateId('fe'), date, desc, type, value });
         showToast('Gasto de alimentação lançado!');
       }
 
