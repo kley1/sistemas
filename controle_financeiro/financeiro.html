@@ -72,6 +72,13 @@
     body.privacy-hidden .privacy-money {
       filter: blur(7px);
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* No celular, pressionar e segurar revela o valor por alguns segundos */
+    body.privacy-hidden .privacy-money.is-revealed {
+      filter: none;
     }
 
     /* No computador, passar o mouse na linha ou no card revela os valores */
@@ -1771,6 +1778,57 @@
           if (hoverContainer) {
             hoverContainer.classList.add('privacy-hover-container');
           }
+
+          // No celular: pressionar e segurar revela o valor por alguns segundos
+          let pressTimer = null;
+          let revealTimer = null;
+          let longPressed = false;
+
+          span.addEventListener('pointerdown', function () {
+            if (
+              !privacyModeEnabled ||
+              !window.matchMedia('(hover: none)').matches
+            ) {
+              return;
+            }
+
+            longPressed = false;
+            clearTimeout(revealTimer);
+
+            pressTimer = setTimeout(() => {
+              longPressed = true;
+              this.classList.add('is-revealed');
+            }, 400);
+          });
+
+          ['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => {
+            span.addEventListener(eventName, function () {
+              clearTimeout(pressTimer);
+
+              if (this.classList.contains('is-revealed')) {
+                clearTimeout(revealTimer);
+                revealTimer = setTimeout(() => {
+                  this.classList.remove('is-revealed');
+                }, 3000);
+              }
+            });
+          });
+
+          // Segurar não pode selecionar o texto nem abrir o menu do celular
+          span.addEventListener('contextmenu', function (event) {
+            if (privacyModeEnabled) {
+              event.preventDefault();
+            }
+          });
+
+          // Depois de segurar, o clique não abre a linha/card onde o valor está
+          span.addEventListener('click', function (event) {
+            if (longPressed) {
+              event.preventDefault();
+              event.stopPropagation();
+              longPressed = false;
+            }
+          });
 
           fragment.appendChild(span);
 
