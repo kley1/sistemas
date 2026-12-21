@@ -57,7 +57,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 md:pb-10 transition-colors duration-200">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 xl:pb-10 transition-colors duration-200">
 
   <!-- Toast de Notificação (Substitui alert) -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
@@ -72,18 +72,18 @@
           </svg>
         </div>
         <div>
-          <h1 id="app-title-header" class="font-bold text-lg tracking-tight leading-none">NutriControl</h1>
-          <span id="app-subtitle-header" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Dieta & Macros</span>
+          <h1 id="app-title-header" class="font-bold text-lg tracking-tight leading-none whitespace-nowrap">NutriControl</h1>
+          <span id="sync-indicator" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap"></span>
         </div>
       </div>
 
       <!-- Navegação Desktop -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-        <button onclick="switchTab('dia')" data-tab="dia" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Dia Atual</button>
-        <button onclick="switchTab('peso')" data-tab="peso" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Peso & IMC</button>
-        <button onclick="switchTab('historico')" data-tab="historico" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Histórico</button>
-        <button onclick="switchTab('graficos')" data-tab="graficos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Gráficos</button>
-        <button onclick="switchTab('alimentos')" data-tab="alimentos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Alimentos</button>
+      <nav class="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <button onclick="switchTab('dia')" data-tab="dia" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Dia Atual</button>
+        <button onclick="switchTab('peso')" data-tab="peso" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Peso & IMC</button>
+        <button onclick="switchTab('historico')" data-tab="historico" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Histórico</button>
+        <button onclick="switchTab('graficos')" data-tab="graficos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Gráficos</button>
+        <button onclick="switchTab('alimentos')" data-tab="alimentos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Alimentos</button>
       </nav>
 
       <!-- Ações Rápidas Header -->
@@ -94,7 +94,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </button>
-        <button onclick="openSyncModal()" title="Sincronização" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+        <button onclick="openSyncModal()" title="Sincronizar com a nuvem" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
           </svg>
@@ -112,7 +112,7 @@
             <path stroke-linecap="round" stroke-linejoin="round"
                   d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
           </svg>
-          <span class="hidden sm:inline">Sair</span>
+          <span class="hidden 2xl:inline">Sair</span>
         </a>
       </div>
     </div>
@@ -618,7 +618,7 @@
   </main>
 
   <!-- Navegação Inferior Mobile -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5">
+  <nav class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5">
     <div class="grid grid-cols-5 gap-0.5">
       <button onclick="switchTab('dia')" data-tab="dia" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
@@ -862,10 +862,6 @@
           <input type="text" id="app-title-input" maxlength="30" placeholder="NutriControl" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Subtítulo</label>
-          <input type="text" id="app-subtitle-input" maxlength="40" placeholder="Dieta & Macros" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tema</label>
           <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
             <button type="button" onclick="setTheme('light')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-600 shadow-sm dark:bg-transparent dark:text-slate-400 dark:shadow-none">
@@ -963,24 +959,11 @@
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>
             </div>
             <h3 class="font-bold text-lg">Backup na Nuvem</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Envie o backup completo para a nuvem (Supabase) e restaure em qualquer dispositivo. Cada envio <strong>substitui</strong> o backup anterior da nuvem.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Logado, tudo é enviado automaticamente a cada alteração e, ao abrir, o sistema consulta a nuvem. Sem logar, nada sai deste aparelho.</p>
           </div>
 
           <!-- Configuração (feita uma única vez; fica salva neste navegador) -->
           <div id="cloud-config-box" class="space-y-3">
-            <div>
-              <label for="cloud-url-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Project URL</label>
-              <input id="cloud-url-input" type="url" placeholder="https://seu-projeto.supabase.co" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
-            </div>
-            <div>
-              <label for="cloud-key-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Publishable key</label>
-              <input id="cloud-key-input" type="password" placeholder="sb_publishable_..." autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Use apenas a Publishable key. Nunca use a secret key ou service_role.</p>
-            </div>
-            <div>
-              <label for="cloud-bucket-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Bucket (privado)</label>
-              <input id="cloud-bucket-input" type="text" placeholder="nutricontrol-backups" autocomplete="off" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
-            </div>
             <div>
               <label for="cloud-email-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">E-mail cadastrado</label>
               <input id="cloud-email-input" type="email" autocomplete="username" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
@@ -991,7 +974,7 @@
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">A senha não é guardada. O login permanece ativo neste navegador.</p>
             </div>
             <div class="flex flex-col gap-2">
-              <button type="button" onclick="cloudSaveAndConnect()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Salvar configuração e entrar</button>
+              <button type="button" onclick="cloudSaveAndConnect()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Entrar</button>
               <button type="button" id="cloud-cancel-edit-btn" onclick="cloudCancelEdit()" class="hidden w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Cancelar edição</button>
             </div>
           </div>
@@ -1002,7 +985,7 @@
             <button type="button" id="cloud-upload-btn" onclick="cloudUpload()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Enviar backup para a nuvem</button>
             <button type="button" id="cloud-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
             <div class="flex items-center justify-between pt-1">
-              <button type="button" onclick="cloudEditConfig()" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Alterar configuração</button>
+              <button type="button" onclick="syncNow(true)" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Sincronizar agora</button>
               <button type="button" onclick="cloudLogout()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Sair da conta</button>
             </div>
           </div>
@@ -1037,6 +1020,47 @@
     </div>
   </div>
 
+
+  <!-- Tela de login (protótipo): entra uma vez, sessão fica salva -->
+  <div id="auth-gate" class="fixed inset-0 z-[100] bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="font-bold text-xl">NutriControl</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Entre para sincronizar automaticamente com a nuvem.</p>
+      </div>
+      <div>
+        <label for="auth-email-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">E-mail</label>
+        <input id="auth-email-input" type="email" autocomplete="username" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+      </div>
+      <div>
+        <label for="auth-password-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Senha</label>
+        <input id="auth-password-input" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')authGateLogin()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+      </div>
+      <div id="auth-gate-status" class="hidden text-xs rounded-xl p-3 bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300"></div>
+      <button type="button" id="auth-login-btn" onclick="authGateLogin()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Entrar</button>
+      <button type="button" onclick="authGateOffline()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Usar sem logar (só neste aparelho)</button>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">O login fica salvo neste aparelho. Sem logar, nada é enviado para a nuvem.</p>
+    </div>
+  </div>
+
+
+  <!-- Modal: dados diferentes ao logar -->
+  <div id="modal-login-sync" class="fixed inset-0 z-[110] hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="font-bold text-lg">Dados diferentes</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Os dados deste aparelho estão diferentes dos dados da nuvem. Qual você quer manter? Nada é enviado nem importado antes da sua escolha.</p>
+      <div class="text-xs bg-slate-100 dark:bg-slate-800 rounded-xl p-3 space-y-1.5">
+        <div>📱 <strong>Este aparelho</strong> — última alteração: <strong id="login-sync-local-date">—</strong></div>
+        <div>☁️ <strong>Nuvem</strong> — última alteração: <strong id="login-sync-cloud-date">—</strong></div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="loginSyncChoose('cloud')" class="w-full px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">Importar da nuvem</button>
+        <button type="button" onclick="loginSyncChoose('local')" class="w-full px-4 py-3 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-semibold">Enviar os deste aparelho</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Ao importar, os dados atuais deste aparelho ficam guardados como cópia de segurança.</p>
+    </div>
+  </div>
+
   <!-- Modal: Sincronização (atalho para o backup na nuvem) -->
   <div id="modal-sync" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
@@ -1050,14 +1074,16 @@
       <!-- Nuvem ainda não configurada -->
       <div id="sync-unconfigured-box" class="hidden space-y-3">
         <div class="text-sm rounded-xl p-3 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-          O backup na nuvem ainda não foi configurado. Configure a conexão na aba Backup das configurações para poder sincronizar.
+          Você está usando <strong>sem logar</strong>: nada é enviado para a nuvem. Entre para sincronizar automaticamente.
         </div>
-        <button type="button" onclick="syncGoToBackupSettings()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Ir para as configurações de backup</button>
+        <button type="button" onclick="closeModal('modal-sync'); authGateShow();" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Entrar com e-mail e senha</button>
       </div>
 
       <!-- Nuvem configurada -->
       <div id="sync-configured-box" class="hidden space-y-2.5">
-        <button type="button" id="sync-upload-btn" onclick="cloudUpload()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Enviar backup para a nuvem</button>
+        <button type="button" id="sync-now-btn" onclick="syncNow(true)" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Sincronizar agora (baixar da nuvem)</button>
+        <p id="sync-last-label" class="text-[11px] text-slate-500 dark:text-slate-400 text-center"></p>
+        <button type="button" id="sync-upload-btn" onclick="syncUploadNow(true)" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Enviar agora para a nuvem</button>
         <button type="button" id="sync-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
         <div id="sync-status" class="hidden text-xs rounded-xl p-3 whitespace-pre-wrap break-words"></div>
         <div id="sync-found-box" class="hidden">
@@ -1445,6 +1471,7 @@
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         updateStorageSummary();
+        if (typeof syncOnLocalSave === 'function') syncOnLocalSave();
       } catch (e) {
         showToast('Erro ao salvar dados localmente.', 'error');
       }
@@ -1459,12 +1486,9 @@
 
     function applyBranding() {
       const t = (appState.appTitle || '').trim() || DEFAULT_APP_TITLE;
-      const st = (appState.appSubtitle || '').trim() || DEFAULT_APP_SUBTITLE;
       const h = document.getElementById('app-title-header');
-      const sh = document.getElementById('app-subtitle-header');
       if (h) h.textContent = t;
-      if (sh) sh.textContent = st;
-      document.title = (t === DEFAULT_APP_TITLE && st === DEFAULT_APP_SUBTITLE) ? ORIGINAL_DOC_TITLE : `${t} — ${st}`;
+      document.title = t;
     }
 
     // ==================== TEMA CLARO / ESCURO ====================
@@ -3591,7 +3615,6 @@
       document.getElementById('profile-initial-weight-input').value = appState.bodyProfile.initialWeight || '';
       document.getElementById('profile-goal-weight-input').value = appState.bodyProfile.goalWeight || '';
       document.getElementById('app-title-input').value = appState.appTitle || DEFAULT_APP_TITLE;
-      document.getElementById('app-subtitle-input').value = appState.appSubtitle || DEFAULT_APP_SUBTITLE;
       openModal('modal-goals');
     }
 
@@ -3624,7 +3647,6 @@
       appState.goals = { kcal, prot };
       appState.bodyProfile = newProfile;
       appState.appTitle = document.getElementById('app-title-input').value.trim() || DEFAULT_APP_TITLE;
-      appState.appSubtitle = document.getElementById('app-subtitle-input').value.trim() || DEFAULT_APP_SUBTITLE;
       saveState();
       applyBranding();
       renderDay();
@@ -4012,7 +4034,12 @@
     // portanto é feita uma única vez e só muda se for alterada manualmente.
     const CLOUD_CFG_KEY = 'nutricontrol_cloud_cfg_v1';
     const CLOUD_FILE = 'nutricontrol_backup.json';
-    const CLOUD_DEFAULT_BUCKET = 'nutricontrol-backups';
+    const CLOUD_DEFAULT_BUCKET = 'backups-sistemas';
+    // Conexão embutida no código (valores públicos: a proteção é o login + regras do bucket).
+    // Mesmo projeto e bucket dos três sistemas; cada um tem seu arquivo.
+    const SUPABASE_URL = 'https://oxqksuabdouqoyudyjxv.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zNA6KtUnIkUDxkQVw_00GA_vXWdChKL';
+    const SUPABASE_BUCKET = 'backups-sistemas';
     let cloudClient = null;
     let cloudUser = null;
     let cloudClientSig = '';
@@ -4026,15 +4053,15 @@
         const c = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || 'null');
         if (c && typeof c === 'object') {
           return {
-            url: c.url || '',
-            key: c.key || '',
-            bucket: c.bucket || CLOUD_DEFAULT_BUCKET,
+            url: SUPABASE_URL || c.url || '',
+            key: SUPABASE_PUBLISHABLE_KEY || c.key || '',
+            bucket: SUPABASE_BUCKET || c.bucket || CLOUD_DEFAULT_BUCKET,
             email: c.email || '',
             backupBeforeRestore: c.backupBeforeRestore !== false
           };
         }
       } catch (e) { /* ignora */ }
-      return { url: '', key: '', bucket: CLOUD_DEFAULT_BUCKET, email: '', backupBeforeRestore: true };
+      return { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, bucket: SUPABASE_BUCKET || CLOUD_DEFAULT_BUCKET, email: '', backupBeforeRestore: true };
     }
 
     function cloudSaveCfg(patch) {
@@ -4141,9 +4168,6 @@
 
     function cloudFillForm() {
       const cfg = cloudLoadCfg();
-      document.getElementById('cloud-url-input').value = cfg.url;
-      document.getElementById('cloud-key-input').value = cfg.key;
-      document.getElementById('cloud-bucket-input').value = cfg.bucket;
       document.getElementById('cloud-email-input').value = cfg.email;
       document.getElementById('cloud-password-input').value = '';
     }
@@ -4174,13 +4198,14 @@
 
     async function cloudSaveAndConnect() {
       if (cloudBusy) return;
-      const url = document.getElementById('cloud-url-input').value.trim().replace(/\/+$/, '').replace(/\/(rest|auth|storage)\/v1$/, '');
-      const key = document.getElementById('cloud-key-input').value.trim();
-      const bucket = document.getElementById('cloud-bucket-input').value.trim() || CLOUD_DEFAULT_BUCKET;
+      const cfgNow = cloudLoadCfg();
+      const url = (cfgNow.url || '').trim().replace(/\/+$/, '').replace(/\/(rest|auth|storage)\/v1$/, '');
+      const key = (cfgNow.key || '').trim();
+      const bucket = cfgNow.bucket || CLOUD_DEFAULT_BUCKET;
       const email = document.getElementById('cloud-email-input').value.trim();
       const password = document.getElementById('cloud-password-input').value;
 
-      if (!url || !key) { cloudStatus('Informe o Project URL e a Publishable key.', 'error'); return; }
+      if (!url || !key) { cloudStatus('Conexão com o Supabase ainda não embutida no código.', 'error'); return; }
       if (!/^https?:\/\//i.test(url)) { cloudStatus('O Project URL deve começar com https://', 'error'); return; }
       if (/service_role|sb_secret_/i.test(key)) { cloudStatus('Essa parece ser uma chave secreta. Use somente a Publishable key.', 'error'); return; }
       if (!email) { cloudStatus('Informe o e-mail cadastrado no Supabase.', 'error'); return; }
@@ -4213,7 +4238,9 @@
         cloudEditing = false;
         cloudFormFilled = false;
         cloudDrawUI();
-        cloudStatus('Conectado. A configuração ficou salva neste navegador.', 'success');
+        cloudStatus('Conectado. O login fica salvo neste navegador.', 'success');
+        localStorage.removeItem('nutricontrol_offline_mode_v1');
+        syncAfterLogin();
         showToast('Conectado à nuvem!');
       } catch (e) {
         cloudUser = null;
@@ -4249,7 +4276,8 @@
         cloudEditing = false;
         cloudFormFilled = false;
         cloudDrawUI();
-        cloudStatus('Sessão encerrada. A configuração continua salva; basta informar a senha para entrar.', 'info');
+        cloudStatus('Sessão encerrada.', 'info');
+        authGateShow();
       } catch (e) {
         cloudStatus('Erro ao sair: ' + cloudErr(e), 'error');
       }
@@ -4416,9 +4444,303 @@
       }
     }
 
+    // ==================== LOGIN + SINCRONIZAÇÃO AUTOMÁTICA (protótipo) ====================
+    const SYNC_META_KEY = 'nutricontrol_sync_meta_v1';
+    const SYNC_SNAPSHOT_KEY = 'nutricontrol_state_antes_da_nuvem_v1';
+    const OFFLINE_KEY = 'nutricontrol_offline_mode_v1';
+    let syncTimer = null;
+    let syncBusy = false;
+    let syncApplyingCloud = false;
+
+    function syncMeta() {
+      try { return JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function syncMetaSave(patch) {
+      const m = Object.assign(syncMeta(), patch);
+      try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(m)); } catch (e) { /* ignora */ }
+      return m;
+    }
+    function syncLastLabel() {
+      const m = syncMeta();
+      if (m.pending) return 'Há alterações aguardando envio.';
+      if (m.lastSyncAt) return 'Última sincronização: ' + new Date(m.lastSyncAt).toLocaleString('pt-BR');
+      return 'Ainda não sincronizado neste aparelho.';
+    }
+
+    function syncHashOf(obj) {
+      const str = JSON.stringify(obj);
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+      return h.toString(36) + ':' + str.length;
+    }
+    function syncStateHash() {
+      const str = JSON.stringify(appState);
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+      return h.toString(36) + ':' + str.length;
+    }
+
+    // Toda alteração local (inclusive importar backup JSON) agenda o envio.
+    // Salvar sem mudar nada (ex.: só abrir a página) não conta como alteração.
+    function syncOnLocalSave() {
+      if (syncApplyingCloud) return;
+      if (syncMeta().syncedHash === syncStateHash()) { syncMetaSave({ pending: false }); return; }
+      syncMetaSave({ pending: true, localModifiedAt: new Date().toISOString() });
+      syncIndicator(cloudUser ? 'Alterações pendentes…' : 'Sem logar — alterações só neste aparelho');
+      if (!cloudUser) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncUploadNow(false), 3000);
+    }
+
+    async function syncUploadNow(manual) {
+      if (syncBusy) return;
+      try { await cloudEnsureClient(); } catch (e) { if (manual) showToast('Sem conexão com a nuvem.', 'error'); return; }
+      if (!cloudUser) { if (manual) showToast('Entre para enviar para a nuvem.', 'error'); return; }
+      syncBusy = true;
+      syncIndicator('Atualizando…');
+      try {
+        const cfg = cloudLoadCfg();
+        const text = getBackupPayload();
+        const parsed = JSON.parse(text);
+        cloudValidateBackup(parsed); // nunca envia algo que não passaria na validação de volta
+        const blob = new Blob([text], { type: 'application/json' });
+        const up = await cloudClient.storage.from(cfg.bucket).upload(cloudPath(), blob, {
+          contentType: 'application/json', upsert: true, cacheControl: '0'
+        });
+        if (up.error) throw up.error;
+        // Cópia datada de segurança, uma por dia, para desfazer um envio ruim
+        const today = getTodayISO();
+        if (syncMeta().dailyCopyDate !== today) {
+          const daily = await cloudClient.storage.from(cfg.bucket)
+            .upload(`${cloudUser.id}/nutricontrol_backup_${today}.json`, blob, {
+              contentType: 'application/json', upsert: true, cacheControl: '0'
+            });
+          if (!daily.error) syncMetaSave({ dailyCopyDate: today });
+        }
+        syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data), lastSyncAt: new Date().toISOString() });
+        syncIndicatorSynced();
+        if (manual) { showToast('Enviado para a nuvem!'); cloudStatus('Enviado para a nuvem.\n' + syncLastLabel(), 'success'); }
+      } catch (e) {
+        // Mantém pending: tenta de novo quando a internet voltar ou na próxima alteração
+        if (manual) showToast('Falha no envio: ' + cloudErr(e), 'error');
+      } finally { syncBusy = false; }
+    }
+
+    function syncApplyCloud(parsed) {
+      // Rede de segurança: guarda o estado atual antes de substituir
+      const previous = localStorage.getItem(STORAGE_KEY);
+      if (previous) { try { localStorage.setItem(SYNC_SNAPSHOT_KEY, previous); } catch (e) { /* ignora */ } }
+      const previousTheme = appState.theme;
+      syncApplyingCloud = true;
+      try {
+        appState = normalizeNutriState(parsed.data);
+        if (!parsed.data.theme) appState.theme = previousTheme;
+        saveState();
+      } finally { syncApplyingCloud = false; }
+      applyTheme(); applyBranding(); switchTab('dia');
+      syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data), lastSyncAt: new Date().toISOString() });
+      syncIndicatorSynced();
+    }
+
+    // O "F5 da nuvem": baixa se houver novidade; envia se só o local mudou; pergunta se os dois mudaram.
+    async function syncNow(manual) {
+      if (syncBusy) return;
+      try { await cloudEnsureClient(); } catch (e) { if (manual) showToast('Sem conexão com a nuvem.', 'error'); return; }
+      if (!cloudUser) { if (manual) { closeModal('modal-sync'); authGateShow(); } return; }
+      syncBusy = true;
+      try {
+        const cfg = cloudLoadCfg();
+        let dlText = null;
+        try {
+          const signed = await cloudClient.storage.from(cfg.bucket).createSignedUrl(cloudPath(), 60);
+          if (!signed.error && signed.data && signed.data.signedUrl) {
+            const resp = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+            if (resp.ok) dlText = await resp.text();
+          }
+        } catch (e) { /* cai para o download normal */ }
+        const dl = dlText != null ? { data: null, error: null }
+          : await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+        if (dl.error) {
+          // Ainda não há arquivo na nuvem: o primeiro envio é o estado atual
+          syncBusy = false;
+          await syncUploadNow(manual);
+          return;
+        }
+        const parsed = JSON.parse(dlText != null ? dlText : await dl.data.text());
+        cloudValidateBackup(parsed); // nuvem inválida nunca substitui o local
+        const meta = syncMeta();
+        // Compara o CONTEÚDO, não a data: o relógio de um aparelho pode estar
+        // adiantado/atrasado em relação ao outro e enganar a comparação por horário.
+        const cloudChanged = meta.cloudDataHash !== syncHashOf(parsed.data);
+        const localChanged = !!(meta.pending && meta.syncedHash && meta.syncedHash !== syncStateHash());
+        if (cloudChanged && localChanged) {
+          // Os dois lados mudaram desde a última sincronização: quem decide é o usuário
+          const useCloud = confirm('Há alterações neste aparelho ainda não enviadas E uma versão mais nova na nuvem.\n\nOK = usar a versão da nuvem (a atual fica guardada como cópia de segurança)\nCancelar = manter a deste aparelho e enviar para a nuvem');
+          if (useCloud) { syncApplyCloud(parsed); showToast('Dados da nuvem aplicados!'); }
+          else { syncBusy = false; await syncUploadNow(true); }
+          return;
+        }
+        if (cloudChanged) {
+          syncApplyCloud(parsed);
+          if (manual) showToast('Atualizado com os dados da nuvem!');
+          cloudStatus('Sincronizado com a nuvem.\n' + syncLastLabel(), 'success');
+          return;
+        }
+        if (meta.pending) { syncBusy = false; await syncUploadNow(manual); return; }
+        if (manual) showToast('Já está tudo sincronizado.');
+        cloudStatus('Já está tudo sincronizado.\n' + syncLastLabel(), 'success');
+      } catch (e) {
+        if (manual) showToast('Falha ao sincronizar: ' + cloudErr(e), 'error');
+      } finally { syncBusy = false; }
+    }
+
+
+    // Indicador no topo: hora em que o sistema foi atualizado (última sincronização)
+    function syncIndicator(text) {
+      const el = document.getElementById('sync-indicator');
+      if (el) el.textContent = text;
+    }
+    function syncIndicatorSynced() {
+      const m = syncMeta();
+      if (m.lastSyncAt) {
+        const d = new Date(m.lastSyncAt);
+        syncIndicator('Atualizado às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+      }
+    }
+    function syncFmtDate(iso) {
+      if (!iso) return 'não registrada';
+      const d = new Date(iso);
+      return isNaN(d) ? 'não registrada' : d.toLocaleString('pt-BR');
+    }
+    function syncNormalizedHash(state) {
+      const c = JSON.parse(JSON.stringify(state || {}));
+      delete c.viewOffset; delete c.theme;
+      return syncHashOf(c);
+    }
+    function syncLocalIsEmpty() {
+      return (appState.history || []).length === 0 &&
+        (appState.weights || []).length === 0 &&
+        (!appState.currentDay || (appState.currentDay.entries || []).length === 0) &&
+        Object.keys(appState.draftsByDate || {}).every(k => !(appState.draftsByDate[k] || []).length);
+    }
+    let loginSyncPendingCloud = null;
+
+    // Ao logar (transição sem login -> logado): compara aparelho x nuvem.
+    // Iguais: entra direto. Diferentes: pergunta, mostrando as datas. Nada sobe/desce antes.
+    async function syncAfterLogin() {
+      try { await cloudEnsureClient(); } catch (e) { return; }
+      if (!cloudUser) return;
+      const cfg = cloudLoadCfg();
+      let text = null;
+      try {
+        const signed = await cloudClient.storage.from(cfg.bucket).createSignedUrl(cloudPath(), 60);
+        if (!signed.error && signed.data && signed.data.signedUrl) {
+          const resp = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+          if (resp.ok) text = await resp.text();
+        }
+      } catch (e) { /* tenta download normal */ }
+      if (text == null) {
+        const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+        if (dl.error) { await syncUploadNow(false); return; } // nuvem vazia: primeiro envio
+        text = await dl.data.text();
+      }
+      let parsed;
+      try { parsed = JSON.parse(text); cloudValidateBackup(parsed); }
+      catch (e) { showToast('Backup da nuvem inválido; seus dados locais foram mantidos.', 'error'); return; }
+      const cloudState = normalizeNutriState(parsed.data);
+      if (syncNormalizedHash(cloudState) === syncNormalizedHash(appState)) {
+        syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data) });
+        syncIndicatorSynced();
+        return;
+      }
+      if (syncLocalIsEmpty()) { syncApplyCloud(parsed); return; }
+      loginSyncPendingCloud = parsed;
+      document.getElementById('login-sync-local-date').textContent = syncFmtDate(syncMeta().localModifiedAt);
+      document.getElementById('login-sync-cloud-date').textContent = syncFmtDate(parsed.exportedAt);
+      openModal('modal-login-sync');
+    }
+    async function loginSyncChoose(which) {
+      const parsed = loginSyncPendingCloud;
+      loginSyncPendingCloud = null;
+      closeModal('modal-login-sync');
+      if (which === 'cloud' && parsed) { syncApplyCloud(parsed); showToast('Dados da nuvem importados!'); }
+      else { await syncUploadNow(true); }
+      cloudDrawUI();
+    }
+
+    function authGateShow() {
+      const cfg = cloudLoadCfg();
+      document.getElementById('auth-email-input').value = cfg.email || '';
+      const st = document.getElementById('auth-gate-status');
+      if (!cfg.url || !cfg.key) {
+        st.textContent = 'Protótipo: faltam o Project URL e a Publishable key embutidos no código para o login funcionar.';
+        st.classList.remove('hidden');
+      } else st.classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+    }
+    function authGateHide() { document.getElementById('auth-gate').classList.add('hidden'); }
+    function authGateOffline() {
+      syncIndicator('Sem logar — alterações só neste aparelho');
+      authGateHide();
+      showToast('Usando sem logar: nada vai para a nuvem.', 'info');
+    }
+    async function authGateLogin() {
+      const email = document.getElementById('auth-email-input').value.trim();
+      const password = document.getElementById('auth-password-input').value;
+      const st = document.getElementById('auth-gate-status');
+      const btn = document.getElementById('auth-login-btn');
+      if (!email || !password) { st.textContent = 'Informe e-mail e senha.'; st.classList.remove('hidden'); return; }
+      btn.disabled = true;
+      try {
+        const ok = await cloudEnsureClient();
+        if (!ok || !cloudClient) throw new Error('Conexão com o Supabase ainda não embutida no código (Project URL e Publishable key).');
+        const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        cloudUser = data.user;
+        cloudSaveCfg({ email });
+        document.getElementById('auth-password-input').value = '';
+        localStorage.removeItem(OFFLINE_KEY);
+        authGateHide();
+        showToast('Conectado! Comparando com a nuvem...');
+        await syncAfterLogin();
+        cloudDrawUI();
+      } catch (e) {
+        st.textContent = 'Não foi possível entrar: ' + cloudErr(e);
+        st.classList.remove('hidden');
+      } finally { btn.disabled = false; }
+    }
+
+    async function authGateInit() {
+      try { await cloudEnsureClient(); } catch (e) { /* sem conexão: cai para a tela de login/offline */ }
+      if (cloudUser) { authGateHide(); syncIndicatorSynced(); syncNow(false); return; }
+      authGateShow();
+    }
+    window.addEventListener('online', () => { if (cloudUser && syncMeta().pending) syncUploadNow(false); });
+
+    function normalizeNutriState(parsed) {
+      parsed = parsed || {};
+      return {
+        goals: parsed.goals || { kcal: 1800, prot: 145 },
+        bodyProfile: parsed.bodyProfile || { heightCm: 0, initialWeight: 0, goalWeight: 0 },
+        foods: Array.isArray(parsed.foods) ? parsed.foods : [...DEFAULT_FOODS],
+        draftsByDate: parsed.draftsByDate || {},
+        currentDay: parsed.currentDay || { date: getTodayISO(), entries: [] },
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+        weights: normalizeWeights(parsed.weights),
+        categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+        editingHistoryId: parsed.editingHistoryId || null,
+        theme: parsed.theme || 'light',
+        appTitle: parsed.appTitle || DEFAULT_APP_TITLE,
+        appSubtitle: parsed.appSubtitle || DEFAULT_APP_SUBTITLE
+      };
+    }
+
     // ==================== POPUP DE SINCRONIZAÇÃO (atalho) ====================
-    function openSyncModal() {
-      const configured = cloudIsConfigured(cloudLoadCfg());
+    async function openSyncModal() {
+      try { await cloudEnsureClient(); } catch (e) { /* segue sem login */ }
+      const configured = !!cloudUser;
+      const lbl = document.getElementById('sync-last-label');
+      if (lbl) lbl.textContent = syncLastLabel();
       document.getElementById('sync-unconfigured-box').classList.toggle('hidden', configured);
       document.getElementById('sync-configured-box').classList.toggle('hidden', !configured);
       const st = document.getElementById('sync-status');
@@ -4449,6 +4771,7 @@
         navigator.storage.persist().catch(() => {});
       }
       switchTab('dia');
+      authGateInit();
     });
   </script>
 </body>
