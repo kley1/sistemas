@@ -105,7 +105,7 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 md:pb-10 transition-colors duration-200">
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 xl:pb-10 transition-colors duration-200">
 
   <!-- Toast de Notificação -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
@@ -120,19 +120,19 @@
           </svg>
         </div>
         <div>
-          <h1 id="app-title-header" class="font-bold text-lg tracking-tight leading-none">FinanControl</h1>
-          <span id="app-subtitle-header" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Gestão Financeira</span>
+          <h1 id="app-title-header" class="font-bold text-lg tracking-tight leading-none whitespace-nowrap">FinanControl</h1>
+          <span id="sync-indicator" class="text-[11px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap"></span>
         </div>
       </div>
 
       <!-- Navegação Desktop -->
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-        <button onclick="switchTab('resumo')" data-tab="resumo" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Visão Geral</button>
-        <button onclick="switchTab('mensais')" data-tab="mensais" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Gastos Fixos</button>
-        <button onclick="switchTab('parcelados')" data-tab="parcelados" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Parcelados</button>
-        <button onclick="switchTab('avista')" data-tab="avista" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">À Vista</button>
-        <button onclick="switchTab('alimentacao')" data-tab="alimentacao" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Alimentação</button>
-        <button onclick="switchTab('pagamentos')" data-tab="pagamentos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all">Pagamentos</button>
+      <nav class="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+        <button onclick="switchTab('resumo')" data-tab="resumo" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Visão Geral</button>
+        <button onclick="switchTab('mensais')" data-tab="mensais" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Gastos Fixos</button>
+        <button onclick="switchTab('parcelados')" data-tab="parcelados" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Parcelados</button>
+        <button onclick="switchTab('avista')" data-tab="avista" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">À Vista</button>
+        <button onclick="switchTab('alimentacao')" data-tab="alimentacao" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Alimentação</button>
+        <button onclick="switchTab('pagamentos')" data-tab="pagamentos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Pagamentos</button>
       </nav>
 
       <!-- Ações Rápidas Header -->
@@ -182,7 +182,7 @@
             <path stroke-linecap="round" stroke-linejoin="round"
                   d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
           </svg>
-          <span class="hidden sm:inline">Sair</span>
+          <span class="hidden 2xl:inline">Sair</span>
         </a>
       </div>
     </div>
@@ -779,7 +779,7 @@
   </main>
 
   <!-- Navegação Inferior Mobile -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5">
+  <nav class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5">
     <div class="grid grid-cols-6 gap-0.5">
       <button onclick="switchTab('resumo')" data-tab="resumo" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
@@ -1155,10 +1155,6 @@
           <input type="text" id="app-title-input" maxlength="30" placeholder="FinanControl" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Subtítulo</label>
-          <input type="text" id="app-subtitle-input" maxlength="40" placeholder="Gestão Financeira" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        </div>
-        <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tema</label>
           <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
             <button type="button" onclick="setTheme('light')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-600 shadow-sm dark:bg-transparent dark:text-slate-400 dark:shadow-none">
@@ -1345,6 +1341,24 @@
       <button type="button" id="auth-login-btn" onclick="authGateLogin()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Entrar</button>
       <button type="button" onclick="authGateOffline()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Usar sem logar (só neste aparelho)</button>
       <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">O login fica salvo neste aparelho. Sem logar, nada é enviado para a nuvem.</p>
+    </div>
+  </div>
+
+
+  <!-- Modal: dados diferentes ao logar -->
+  <div id="modal-login-sync" class="fixed inset-0 z-[110] hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="font-bold text-lg">Dados diferentes</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Os dados deste aparelho estão diferentes dos dados da nuvem. Qual você quer manter? Nada é enviado nem importado antes da sua escolha.</p>
+      <div class="text-xs bg-slate-100 dark:bg-slate-800 rounded-xl p-3 space-y-1.5">
+        <div>📱 <strong>Este aparelho</strong> — última alteração: <strong id="login-sync-local-date">—</strong></div>
+        <div>☁️ <strong>Nuvem</strong> — última alteração: <strong id="login-sync-cloud-date">—</strong></div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="loginSyncChoose('cloud')" class="w-full px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">Importar da nuvem</button>
+        <button type="button" onclick="loginSyncChoose('local')" class="w-full px-4 py-3 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-semibold">Enviar os deste aparelho</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Ao importar, os dados atuais deste aparelho ficam guardados como cópia de segurança.</p>
     </div>
   </div>
 
@@ -2103,15 +2117,12 @@
 
     function applyBranding() {
       const t = (appState.appTitle || '').trim() || DEFAULT_APP_TITLE;
-      const st = (appState.appSubtitle || '').trim() || DEFAULT_APP_SUBTITLE;
       document.getElementById('app-title-header').textContent = t;
-      document.getElementById('app-subtitle-header').textContent = st;
-      document.title = `${t} — ${st}`;
+      document.title = t;
     }
 
     function saveBranding() {
       appState.appTitle = document.getElementById('app-title-input').value.trim() || DEFAULT_APP_TITLE;
-      appState.appSubtitle = document.getElementById('app-subtitle-input').value.trim() || DEFAULT_APP_SUBTITLE;
       saveState();
       applyBranding();
       showToast('Identidade atualizada!');
@@ -3866,7 +3877,6 @@
     // ==================== CONFIGURAÇÕES & PARÂMETROS ====================
     function openSettingsModal(tab = 'tipos') {
       document.getElementById('app-title-input').value = appState.appTitle || DEFAULT_APP_TITLE;
-      document.getElementById('app-subtitle-input').value = appState.appSubtitle || DEFAULT_APP_SUBTITLE;
       renderAllParamLists();
       switchSettingsTab(tab);
       openModal('modal-settings');
@@ -4293,7 +4303,7 @@
         cloudDrawUI();
         cloudStatus('Conectado. O login fica salvo neste navegador.', 'success');
         localStorage.removeItem('financontrol_offline_mode_v1');
-        syncNow(false);
+        syncAfterLogin();
         showToast('Conectado à nuvem!');
       } catch (e) {
         cloudUser = null;
@@ -4603,6 +4613,7 @@
       if (syncApplyingCloud) return;
       if (syncMeta().syncedHash === syncStateHash()) { syncMetaSave({ pending: false }); return; }
       syncMetaSave({ pending: true, localModifiedAt: new Date().toISOString() });
+      syncIndicator(cloudUser ? 'Alterações pendentes…' : 'Sem logar — alterações só neste aparelho');
       if (!cloudUser) return;
       clearTimeout(syncTimer);
       syncTimer = setTimeout(() => syncUploadNow(false), 3000);
@@ -4613,6 +4624,7 @@
       try { await cloudEnsureClient(); } catch (e) { if (manual) showToast('Sem conexão com a nuvem.', 'error'); return; }
       if (!cloudUser) { if (manual) showToast('Entre para enviar para a nuvem.', 'error'); return; }
       syncBusy = true;
+      syncIndicator('Atualizando…');
       try {
         const cfg = cloudLoadCfg();
         const text = getBackupPayload();
@@ -4633,6 +4645,7 @@
           if (!daily.error) syncMetaSave({ dailyCopyDate: today });
         }
         syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data), lastSyncAt: new Date().toISOString() });
+        syncIndicatorSynced();
         if (manual) { showToast('Enviado para a nuvem!'); cloudStatus('Enviado para a nuvem.\n' + syncLastLabel(), 'success'); }
       } catch (e) {
         // Mantém pending: tenta de novo quando a internet voltar ou na próxima alteração
@@ -4653,6 +4666,7 @@
       } finally { syncApplyingCloud = false; }
       applyTheme(); applyBranding(); refreshCurrentTab();
       syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data), lastSyncAt: new Date().toISOString() });
+      syncIndicatorSynced();
     }
 
     // O "F5 da nuvem": baixa se houver novidade; envia se só o local mudou; pergunta se os dois mudaram.
@@ -4700,12 +4714,86 @@
           return;
         }
         if (meta.pending) { syncBusy = false; await syncUploadNow(manual); return; }
-        syncMetaSave({ lastSyncAt: new Date().toISOString() });
         if (manual) showToast('Já está tudo sincronizado.');
         cloudStatus('Já está tudo sincronizado.\n' + syncLastLabel(), 'success');
       } catch (e) {
         if (manual) showToast('Falha ao sincronizar: ' + cloudErr(e), 'error');
       } finally { syncBusy = false; }
+    }
+
+
+    // Indicador no topo: hora em que o sistema foi atualizado (última sincronização)
+    function syncIndicator(text) {
+      const el = document.getElementById('sync-indicator');
+      if (el) el.textContent = text;
+    }
+    function syncIndicatorSynced() {
+      const m = syncMeta();
+      if (m.lastSyncAt) {
+        const d = new Date(m.lastSyncAt);
+        syncIndicator('Atualizado às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+      }
+    }
+    function syncFmtDate(iso) {
+      if (!iso) return 'não registrada';
+      const d = new Date(iso);
+      return isNaN(d) ? 'não registrada' : d.toLocaleString('pt-BR');
+    }
+    function syncNormalizedHash(state) {
+      const c = JSON.parse(JSON.stringify(state || {}));
+      delete c.viewOffset; delete c.theme;
+      return syncHashOf(c);
+    }
+    function syncLocalIsEmpty() {
+      const n = (appState.fixedExpenses || []).length + (appState.incomes || []).length +
+        (appState.installments || []).length + (appState.cashExpenses || []).length +
+        ((appState.food && appState.food.expenses) || []).length +
+        ((appState.payments && appState.payments.bills) || []).length;
+      return n === 0;
+    }
+    let loginSyncPendingCloud = null;
+
+    // Ao logar (transição sem login -> logado): compara aparelho x nuvem.
+    // Iguais: entra direto. Diferentes: pergunta, mostrando as datas. Nada sobe/desce antes.
+    async function syncAfterLogin() {
+      try { await cloudEnsureClient(); } catch (e) { return; }
+      if (!cloudUser) return;
+      const cfg = cloudLoadCfg();
+      let text = null;
+      try {
+        const signed = await cloudClient.storage.from(cfg.bucket).createSignedUrl(cloudPath(), 60);
+        if (!signed.error && signed.data && signed.data.signedUrl) {
+          const resp = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+          if (resp.ok) text = await resp.text();
+        }
+      } catch (e) { /* tenta download normal */ }
+      if (text == null) {
+        const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+        if (dl.error) { await syncUploadNow(false); return; } // nuvem vazia: primeiro envio
+        text = await dl.data.text();
+      }
+      let parsed;
+      try { parsed = JSON.parse(text); cloudValidateBackup(parsed); }
+      catch (e) { showToast('Backup da nuvem inválido; seus dados locais foram mantidos.', 'error'); return; }
+      const cloudState = buildStateFromRaw(parsed.data);
+      if (syncNormalizedHash(cloudState) === syncNormalizedHash(appState)) {
+        syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data) });
+        syncIndicatorSynced();
+        return;
+      }
+      if (syncLocalIsEmpty()) { syncApplyCloud(parsed); return; }
+      loginSyncPendingCloud = parsed;
+      document.getElementById('login-sync-local-date').textContent = syncFmtDate(syncMeta().localModifiedAt);
+      document.getElementById('login-sync-cloud-date').textContent = syncFmtDate(parsed.exportedAt);
+      openModal('modal-login-sync');
+    }
+    async function loginSyncChoose(which) {
+      const parsed = loginSyncPendingCloud;
+      loginSyncPendingCloud = null;
+      closeModal('modal-login-sync');
+      if (which === 'cloud' && parsed) { syncApplyCloud(parsed); showToast('Dados da nuvem importados!'); }
+      else { await syncUploadNow(true); }
+      cloudDrawUI();
     }
 
     function authGateShow() {
@@ -4720,6 +4808,7 @@
     }
     function authGateHide() { document.getElementById('auth-gate').classList.add('hidden'); }
     function authGateOffline() {
+      syncIndicator('Sem logar — alterações só neste aparelho');
       authGateHide();
       showToast('Usando sem logar: nada vai para a nuvem.', 'info');
     }
@@ -4740,8 +4829,8 @@
         document.getElementById('auth-password-input').value = '';
         localStorage.removeItem(OFFLINE_KEY);
         authGateHide();
-        showToast('Conectado! Sincronizando...');
-        await syncNow(false);
+        showToast('Conectado! Comparando com a nuvem...');
+        await syncAfterLogin();
         cloudDrawUI();
       } catch (e) {
         st.textContent = 'Não foi possível entrar: ' + cloudErr(e);
@@ -4751,7 +4840,7 @@
 
     async function authGateInit() {
       try { await cloudEnsureClient(); } catch (e) { /* sem conexão: cai para a tela de login/offline */ }
-      if (cloudUser) { authGateHide(); syncNow(false); return; }
+      if (cloudUser) { authGateHide(); syncIndicatorSynced(); syncNow(false); return; }
       authGateShow();
     }
     window.addEventListener('online', () => { if (cloudUser && syncMeta().pending) syncUploadNow(false); });
