@@ -2349,7 +2349,7 @@
       if (syncApplyingCloud) return;
       if (syncMeta().syncedHash === syncStateHash()) { syncMetaSave({ pending: false }); return; }
       syncMetaSave({ pending: true, localModifiedAt: new Date().toISOString() });
-      syncIndicator(cloudUser ? 'Alterações pendentes…' : 'Sem logar — alterações só neste aparelho');
+      syncIndicator(cloudUser ? 'Alterações pendentes…' : 'Sem logar — só neste aparelho');
       if (!cloudUser) return;
       clearTimeout(syncTimer);
       syncTimer = setTimeout(() => syncUploadNow(false), 3000);
