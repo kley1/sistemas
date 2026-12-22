@@ -118,6 +118,9 @@
         </div>
       </div>
 
+      <div class="flex items-center gap-2">
+        <span id="auth-status" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
+        <button id="auth-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">Entrar</button>
       <button id="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar tema"
         class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
         <svg id="sun-icon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -127,8 +130,28 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M20.9 13A8.5 8.5 0 0111 3.1 8.5 8.5 0 1020.9 13z"/>
         </svg>
       </button>
+      </div>
     </div>
   </header>
+
+  <!-- Login da Central (mesma conta dos 3 sistemas) -->
+  <div id="login-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm px-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-6">
+      <h3 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">Entrar na Central</h3>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Uma conta só para Dieta, Financeiro e Energia.</p>
+      <form id="login-form" class="mt-5 space-y-3">
+        <label class="block text-sm font-semibold">E-mail
+          <input id="login-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-base outline-none focus:border-emerald-500">
+        </label>
+        <label class="block text-sm font-semibold">Senha
+          <input id="login-senha" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-base outline-none focus:border-emerald-500">
+        </label>
+        <p id="login-erro" class="hidden text-sm font-semibold text-red-600 dark:text-red-400"></p>
+        <button id="login-submit" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">Entrar</button>
+        <button id="login-cancel" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold transition">Cancelar</button>
+      </form>
+    </div>
+  </div>
 
   <main class="max-w-6xl mx-auto px-4 py-12 sm:py-16">
     <section class="text-center max-w-2xl mx-auto">
@@ -238,7 +261,56 @@
     </footer>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    // ===== Login da Central: mesma sessão dos 3 sistemas (mesma origem/projeto) =====
+    const sb = window.supabase.createClient(
+      'https://oxqksuabdouqoyudyjxv.supabase.co',
+      'sb_publishable_zNA6KtUnIkUDxkQVw_00GA_vXWdChKL'
+    );
+    const authBtn = document.getElementById('auth-btn');
+    const authStatus = document.getElementById('auth-status');
+    const overlay = document.getElementById('login-overlay');
+    let usuario = null;
+
+    function pintarAuth() {
+      if (usuario) {
+        authStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ' + usuario.email;
+        authBtn.textContent = 'Sair';
+        authBtn.className = 'px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-bold transition';
+      } else {
+        authStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span> Não logado';
+        authBtn.textContent = 'Entrar';
+        authBtn.className = 'px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition';
+      }
+    }
+    sb.auth.getSession().then(({ data }) => { usuario = data.session?.user || null; pintarAuth(); });
+    sb.auth.onAuthStateChange((_e, session) => { usuario = session?.user || null; pintarAuth(); });
+
+    authBtn.addEventListener('click', async () => {
+      if (usuario) { await sb.auth.signOut(); }
+      else { overlay.classList.remove('hidden'); overlay.classList.add('flex'); document.getElementById('login-email').focus(); }
+    });
+    document.getElementById('login-cancel').addEventListener('click', () => {
+      overlay.classList.add('hidden'); overlay.classList.remove('flex');
+    });
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
+    });
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const erro = document.getElementById('login-erro');
+      const btn = document.getElementById('login-submit');
+      erro.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Entrando...';
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById('login-email').value.trim(),
+        password: document.getElementById('login-senha').value
+      });
+      btn.disabled = false; btn.textContent = 'Entrar';
+      if (error) { erro.textContent = 'E-mail ou senha incorretos.'; erro.classList.remove('hidden'); return; }
+      overlay.classList.add('hidden'); overlay.classList.remove('flex');
+    });
+
     const toggle = document.getElementById('theme-toggle');
     const root = document.documentElement;
     const grid = document.getElementById('systems-grid');
