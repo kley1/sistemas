@@ -55,6 +55,13 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-24 md:pb-10 transition-colors duration-200">
+  <!-- Tela de carregamento: bloqueia até a sincronização inicial terminar -->
+  <div id="loading-overlay" class="fixed inset-0 z-[200] bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center gap-4">
+    <div class="w-12 h-12 rounded-full border-4 border-violet-200 dark:border-violet-900 border-t-violet-600 animate-spin"></div>
+    <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Carregando...</p>
+    <p class="text-xs text-slate-400 dark:text-slate-500">Buscando seus dados, aguarde um instante.</p>
+  </div>
+
 
   <!-- Toast de Notificação -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
@@ -623,7 +630,7 @@
 
 
   <!-- Tela de login (protótipo): entra uma vez, sessão fica salva -->
-  <div id="auth-gate" class="fixed inset-0 z-[100] bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4">
+  <div id="auth-gate" class="fixed inset-0 z-[100] hidden bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
       <div class="text-center space-y-1">
         <h2 class="font-bold text-xl">EnerControl</h2>
@@ -644,6 +651,16 @@
     </div>
   </div>
 
+
+  <!-- Popup: abertura sem login -->
+  <div id="modal-sem-login" class="fixed inset-0 z-[110] hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="text-4xl">📱</div>
+      <h3 class="font-bold text-lg">Você não está logado</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Os dados serão salvos apenas <strong>neste navegador</strong> e nada será enviado para a nuvem. Para sincronizar, entre pela tela inicial da Central ou pela área de backup.</p>
+      <button type="button" onclick="closeModal('modal-sem-login')" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">Entendi, continuar</button>
+    </div>
+  </div>
 
   <!-- Modal: dados diferentes ao logar -->
   <div id="modal-login-sync" class="fixed inset-0 z-[110] hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2136,7 +2153,8 @@
         cloudFormFilled = false;
         cloudDrawUI();
         cloudStatus('Sessão encerrada.', 'info');
-        authGateShow();
+        syncIndicator('Sem logar — alterações só neste aparelho');
+        showToast('Você saiu. Agora está em modo não logado.', 'info');
       } catch (e) {
         cloudStatus('Erro ao sair: ' + cloudErr(e), 'error');
       }
@@ -2554,10 +2572,25 @@
       } finally { btn.disabled = false; }
     }
 
+    function loadingHide() {
+      const el = document.getElementById('loading-overlay');
+      if (el) el.classList.add('hidden');
+    }
     async function authGateInit() {
-      try { await cloudEnsureClient(); } catch (e) { /* sem conexão: cai para a tela de login/offline */ }
-      if (cloudUser) { authGateHide(); syncIndicatorSynced(); syncNow(false); return; }
-      authGateShow();
+      // Trava de segurança: nunca fica preso no carregamento.
+      setTimeout(loadingHide, 10000);
+      try { await cloudEnsureClient(); } catch (e) { /* sem conexão: cai para o modo offline */ }
+      if (cloudUser) {
+        authGateHide(); syncIndicatorSynced();
+        try { await syncNow(false); } catch (e) { /* mantém dados locais */ }
+        loadingHide();
+        return;
+      }
+      // Sem login: entra direto em modo offline, só avisa no popup.
+      syncIndicator('Sem logar — alterações só neste aparelho');
+      authGateHide();
+      loadingHide();
+      openModal('modal-sem-login');
     }
     window.addEventListener('online', () => { if (cloudUser && syncMeta().pending) syncUploadNow(false); });
 
