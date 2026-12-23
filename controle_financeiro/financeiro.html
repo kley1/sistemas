@@ -169,12 +169,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
         </button>
-        <button onclick="openSyncModal()" title="Sincronizar com a nuvem"
-          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
-          </svg>
-        </button>
+        <button id="btn-entrar-topo" onclick="authGateShow()" class="hidden shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Entrar</button>
         <a
           href="../index.html"
           title="Voltar à escolha de sistemas"
@@ -4800,6 +4795,8 @@
     function syncIndicator(text) {
       const el = document.getElementById('sync-indicator');
       if (el) el.textContent = text;
+      const btn = document.getElementById('btn-entrar-topo');
+      if (btn) btn.classList.toggle('hidden', !String(text).startsWith('Sem logar'));
     }
     function syncIndicatorSynced() {
       const m = syncMeta();
