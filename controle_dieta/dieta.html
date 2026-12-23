@@ -67,7 +67,7 @@
 
 
   <!-- Toast de Notificação (Substitui alert) -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-24 left-4 right-4 sm:left-auto sm:bottom-auto sm:top-4 sm:right-4 z-[100] flex flex-col gap-2 sm:max-w-sm sm:w-[calc(100%-2rem)] pointer-events-none"></div>
 
   <!-- Cabeçalho Superior -->
   <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
@@ -1522,6 +1522,27 @@
       return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     }
 
+    // Desfazer: guarda o estado anterior e mostra botão por 5 segundos
+    let undoSnapshot = null, undoTimer = null;
+    function captureUndo() { undoSnapshot = JSON.stringify(appState); }
+    function showUndoToast(message) {
+      const container = document.getElementById('toast-container');
+      container.querySelectorAll('.undo-toast').forEach(t => t.remove());
+      const toast = document.createElement('div');
+      toast.className = 'undo-toast bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto';
+      toast.innerHTML = `<span>${message}</span><button type="button" class="shrink-0 font-bold text-emerald-400 hover:text-emerald-300 uppercase text-xs tracking-wide">Desfazer</button>`;
+      toast.querySelector('button').onclick = () => {
+        if (!undoSnapshot) return;
+        appState = JSON.parse(undoSnapshot);
+        undoSnapshot = null;
+        saveState(); renderDay(); renderFoodsList(); renderWeightSection(); renderHistory();
+        toast.remove();
+        showToast('Ação desfeita.');
+      };
+      container.appendChild(toast);
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => { toast.remove(); undoSnapshot = null; }, 5000);
+    }
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -2135,10 +2156,11 @@
     }
 
     function deleteMealEntry(entryId) {
+      captureUndo();
       appState.currentDay.entries = appState.currentDay.entries.filter(e => e.id !== entryId);
       saveState();
       renderDay();
-      showToast('Item removido.', 'info');
+      showUndoToast('Item removido.');
     }
 
     // ==================== FECHAR DIA & SALVAR NO HISTÓRICO ====================
@@ -2233,6 +2255,7 @@
     }
 
     function executeCloseDay() {
+      captureUndo();
       const totals = calculateTotals(appState.currentDay.entries);
       const recordDate = appState.currentDay.date || getTodayISO();
 
@@ -2264,7 +2287,7 @@
           entries: JSON.parse(JSON.stringify(appState.currentDay.entries)),
           totals
         });
-        showToast(`Dia ${formatDateBR(recordDate)} fechado e salvo no histórico!`);
+        showUndoToast(`Dia ${formatDateBR(recordDate)} fechado e salvo no histórico!`);
       }
 
       // Ordena histórico por data decrescente
@@ -2824,12 +2847,13 @@
       const confirmBtn = document.getElementById('confirm-action-btn');
       confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
       confirmBtn.onclick = () => {
+        captureUndo();
         appState.weights = appState.weights.filter(w => w.id !== weightId);
         saveState();
         closeModal('modal-confirm');
         renderWeightSection();
         renderDayWeightCard();
-        showToast('Pesagem excluída.', 'info');
+        showUndoToast('Pesagem excluída.');
       };
       openModal('modal-confirm');
     }
@@ -2980,11 +3004,12 @@
       const confirmBtn = document.getElementById('confirm-action-btn');
       confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
       confirmBtn.onclick = () => {
+        captureUndo();
         appState.history = appState.history.filter(h => h.id !== recordId);
         saveState();
         closeModal('modal-confirm');
         renderHistory();
-        showToast('Registro excluído.', 'info');
+        showUndoToast('Registro excluído.');
       };
       openModal('modal-confirm');
     }
@@ -3573,11 +3598,12 @@
       const confirmBtn = document.getElementById('confirm-action-btn');
       confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
       confirmBtn.onclick = () => {
+        captureUndo();
         appState.categories = appState.categories.filter(c => c.id !== categoryId);
         appState.foods.forEach(f => { if (f.categoryId === categoryId) f.categoryId = ''; });
         closeModal('modal-confirm');
         refreshAfterCategoryChange();
-        showToast('Categoria excluída.', 'info');
+        showUndoToast('Categoria excluída.');
       };
       openModal('modal-confirm');
     }
@@ -3744,8 +3770,9 @@
       templateDelete(id);
     }
     function templateDelete(id) {
+      captureUndo();
       appState.mealTemplates = (appState.mealTemplates || []).filter(x => x.id !== id);
-      saveState(); renderTemplatesList(); showToast('Refeição pronta excluída.');
+      saveState(); renderTemplatesList(); showUndoToast('Refeição pronta excluída.');
     }
     let entryTemplateSelected = null;
     function entrySetMode(mode) {
@@ -4014,11 +4041,12 @@
       const confirmBtn = document.getElementById('confirm-action-btn');
       confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
       confirmBtn.onclick = () => {
+        captureUndo();
         appState.foods = appState.foods.filter(f => f.id !== foodId);
         saveState();
         closeModal('modal-confirm');
         renderFoodsList();
-        showToast('Alimento excluído.', 'info');
+        showUndoToast('Alimento excluído.');
       };
       openModal('modal-confirm');
     }
