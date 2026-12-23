@@ -1526,7 +1526,7 @@
       </div>
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Destino (para quem devo)</label>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Destino</label>
           <button type="button" onclick="openPartyModal('destination')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">+ Cadastrar Destino</button>
         </div>
         <select id="bill-dest-select" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
@@ -3287,7 +3287,10 @@
     }
 
     function billEffectiveValue(b) {
-      if (b.valueType === 'budget' && !billHasRealValue(b)) return Number(b.budgetValue) || 0;
+      if (b.valueType === 'budget' && !billHasRealValue(b)) {
+        if (b.accountId) return accountMonthTotal(b.accountId);
+        return Number(b.budgetValue) || 0;
+      }
       return Number(b.value) || 0;
     }
 
@@ -3465,11 +3468,11 @@
           ? appState.fixedExpenses.find(i => i.id === b.fixedExpenseId)
           : null;
 
-        const billDisplayName = linkedFixedExpense
-          ? linkedFixedExpense.account
-          : b.name;
-
-        const billPrefix = linkedFixedExpense ? '📌 ' : '';
+        const linkedAccount = b.accountId
+          ? (appState.params.accounts || []).find(a => a.id === b.accountId) : null;
+        const billDisplayName = linkedAccount ? linkedAccount.name
+          : linkedFixedExpense ? linkedFixedExpense.account : b.name;
+        const billPrefix = (linkedFixedExpense || linkedAccount) ? '📌 ' : '';
 
         const rowBg = paid
           ? 'bg-emerald-50/80 dark:bg-emerald-950/30 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
@@ -3515,11 +3518,17 @@
         !usedIds.includes(item.id) || item.id === selectedId
       );
 
+      const usedAccIds = p.bills.filter(b => b.id !== currentBillId).map(b => b.accountId).filter(Boolean);
+      const markedAccounts = (appState.params.accounts || []).filter(a =>
+        a.asFixed && (!usedAccIds.includes(a.id) || ('acc:' + a.id) === selectedId));
       select.innerHTML =
         '<option value="">— Nenhum gasto fixo —</option>' +
-        available.map(item =>
+        (available.length ? '<optgroup label="Gastos fixos">' + available.map(item =>
           `<option value="${item.id}" ${item.id === selectedId ? 'selected' : ''}>${escHtml(item.account)}</option>`
-        ).join('');
+        ).join('') + '</optgroup>' : '') +
+        (markedAccounts.length ? '<optgroup label="Contas">' + markedAccounts.map(a =>
+          `<option value="acc:${a.id}" ${('acc:' + a.id) === selectedId ? 'selected' : ''}>${escHtml(a.name)}</option>`
+        ).join('') + '</optgroup>' : '');
 
       select.value = selectedId || '';
     }
@@ -3528,7 +3537,16 @@
       const fixedId = document.getElementById('bill-fixed-expense-select').value;
       const nameInput = document.getElementById('bill-name-input');
 
-      if (fixedId) {
+      if (fixedId.startsWith('acc:')) {
+        const acc = (appState.params.accounts || []).find(a => a.id === fixedId.slice(4));
+        if (acc) {
+          nameInput.value = acc.name;
+          nameInput.disabled = true;
+          document.querySelector('input[name="bill-value-type"][value="budget"]').checked = true;
+          setMoneyInputValue(document.getElementById('bill-budget-input'), accountMonthTotal(acc.id));
+          onBillTypeChange();
+        }
+      } else if (fixedId) {
         const fixed = appState.fixedExpenses.find(i => i.id === fixedId);
 
         if (fixed) {
@@ -3543,6 +3561,15 @@
 
       nameInput.classList.toggle('opacity-60', nameInput.disabled);
       nameInput.classList.toggle('cursor-not-allowed', nameInput.disabled);
+      // Vínculo com conta: tipo travado em Orçamento
+      const lockType = fixedId.startsWith('acc:');
+      document.querySelectorAll('input[name="bill-value-type"]').forEach(r => {
+        r.disabled = lockType;
+        const lbl = r.closest('label');
+        if (lbl) lbl.classList.toggle('opacity-60', lockType);
+      });
+      const budgetInput = document.getElementById('bill-budget-input');
+      if (budgetInput) budgetInput.disabled = lockType;
     }
 
 
@@ -3607,7 +3634,7 @@
 
       // Carrega os gastos fixos disponíveis para vinculação
       populateBillFixedExpenseSelect(
-        b ? (b.fixedExpenseId || '') : '',
+        b ? (b.accountId ? 'acc:' + b.accountId : (b.fixedExpenseId || '')) : '',
         b ? b.id : ''
       );
 
@@ -3616,15 +3643,18 @@
         ? appState.fixedExpenses.find(i => i.id === b.fixedExpenseId)
         : null;
 
+      const linkedAccount = b && b.accountId
+        ? (appState.params.accounts || []).find(a => a.id === b.accountId) : null;
       document.getElementById('bill-name-input').value =
-        fixedExpense ? fixedExpense.account : (b ? b.name : '');
+        linkedAccount ? linkedAccount.name : (fixedExpense ? fixedExpense.account : (b ? b.name : ''));
 
       onBillFixedExpenseChange();
 
       const isBudget = !!b && b.valueType === 'budget';
       document.querySelector(`input[name="bill-value-type"][value="${isBudget ? 'budget' : 'final'}"]`).checked = true;
       setMoneyInputValue(document.getElementById('bill-value-input'), b ? b.value : 0);
-      setMoneyInputValue(document.getElementById('bill-budget-input'), b ? b.budgetValue : 0);
+      setMoneyInputValue(document.getElementById('bill-budget-input'),
+        b && b.accountId ? accountMonthTotal(b.accountId) : (b ? b.budgetValue : 0));
       populatePartySelect('bill-payer-select', p.payers, b ? b.payerId : '');
       populatePartySelect('bill-dest-select', p.destinations, b ? b.destId : '');
       const isPaid = !!b && b.status === 'pago';
@@ -3641,12 +3671,15 @@
       const editId = document.getElementById('bill-edit-id').value;
       const fixedExpenseId = document.getElementById('bill-fixed-expense-select').value;
 
-      const fixedExpense = fixedExpenseId
+      const linkedAccount = fixedExpenseId.startsWith('acc:')
+        ? (appState.params.accounts || []).find(a => a.id === fixedExpenseId.slice(4))
+        : null;
+      const fixedExpense = fixedExpenseId && !linkedAccount
         ? appState.fixedExpenses.find(i => i.id === fixedExpenseId)
         : null;
 
-      const name = fixedExpense
-        ? fixedExpense.account
+      const name = linkedAccount ? linkedAccount.name
+        : fixedExpense ? fixedExpense.account
         : document.getElementById('bill-name-input').value.trim();
 
       const isBudget = getBillType() === 'budget';
@@ -3658,7 +3691,7 @@
 
 
       // Impede vincular um gasto fixo a mais de uma conta
-      if (fixedExpenseId && !fixedExpense) {
+      if (fixedExpenseId && !fixedExpense && !linkedAccount) {
         showToast('O gasto fixo selecionado não existe mais.', 'error');
         return;
       }
@@ -3693,7 +3726,8 @@
           p.bills[idx] = {
             id: editId,
             name,
-            fixedExpenseId: fixedExpenseId || '',
+            fixedExpenseId: linkedAccount ? '' : (fixedExpenseId || ''),
+            accountId: linkedAccount ? linkedAccount.id : '',
             value,
             valueType,
             budgetValue,
@@ -3708,7 +3742,8 @@
         p.bills.push({
           id: generateId('bill'),
           name,
-          fixedExpenseId: fixedExpenseId || '',
+          fixedExpenseId: linkedAccount ? '' : (fixedExpenseId || ''),
+          accountId: linkedAccount ? linkedAccount.id : '',
           value,
           valueType,
           budgetValue,
@@ -3793,6 +3828,11 @@
             // Conta de valor final: atualiza o valor final
             b.value = fixedExpense.value;
           }
+        } else if (b.accountId) {
+          // Conta marcada como gasto fixo: orçamento volta a seguir o total atual da conta
+          b.valueType = 'budget';
+          b.budgetValue = accountMonthTotal(b.accountId);
+          b.value = 0;
         } else if (b.valueType === 'budget') {
           // 4. Contas sem vínculo continuam com o comportamento atual
           b.value = 0;
@@ -3952,7 +3992,11 @@
         return `
           <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-2">
             <span class="w-6 text-center text-xs font-bold text-slate-400">${idx + 1}</span>
-            <input type="text" value="${safeName}" onchange="renameParamItem('${paramKey}', '${item.id}', this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg bg-transparent text-sm font-semibold focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500" />
+            <input type="text" value="${safeName}" onchange="renameParamItem('${paramKey}', '${item.id}', this.value)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-transparent text-sm font-semibold focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500" />
+            ${paramKey === 'accounts' ? `<label title="Considerar como gasto fixo" class="flex items-center gap-1.5 shrink-0 cursor-pointer select-none text-[11px] font-semibold ${item.asFixed ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
+              <input type="checkbox" ${item.asFixed ? 'checked' : ''} onchange="toggleAccountAsFixed('${item.id}', this.checked)" class="w-4 h-4 rounded accent-emerald-600" />
+              <span class="hidden sm:inline">Gasto fixo</span>
+            </label>` : ''}
             <button type="button" onclick="deleteParamItem('${paramKey}', '${item.id}')" title="Excluir" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
             </button>
@@ -3961,6 +4005,18 @@
       }).join('');
     }
 
+    function toggleAccountAsFixed(id, checked) {
+      const acc = appState.params.accounts.find(a => a.id === id);
+      if (!acc) return;
+      acc.asFixed = !!checked;
+      saveState(); renderParamList('accounts'); renderPayments();
+      showToast(checked ? `"${acc.name}" agora aparece em Vincular a gasto fixo.` : `"${acc.name}" não é mais gasto fixo.`, 'info');
+    }
+    // Total atual da conta no mês em aberto: parcelados + à vista cobrados (mesma conta da fatura)
+    function accountMonthTotal(accountId) {
+      const m = getMonthMetrics(0);
+      return (m.byAccount[accountId] || {}).total || 0;
+    }
     function addParamItem(paramKey, inputId) {
       const input = document.getElementById(inputId);
       const name = input.value.trim();
