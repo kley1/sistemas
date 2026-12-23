@@ -459,6 +459,7 @@
           </table>
         </div>
       </div>
+
     </section>
 
     <!-- ==================== ABA 2: HISTÓRICO ==================== -->
@@ -580,6 +581,11 @@
 
     <!-- ==================== ABA 4: BANCO DE ALIMENTOS ==================== -->
     <section id="tab-alimentos" class="tab-content hidden space-y-5">
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        <button type="button" id="alimentos-atalho-banco" onclick="alimentosMostrar('banco')" class="py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-900 shadow-sm text-emerald-700 dark:text-emerald-400">Banco de Alimentos</button>
+        <button type="button" id="alimentos-atalho-prontas" onclick="alimentosMostrar('prontas')" class="py-2 rounded-lg text-sm font-semibold transition text-slate-500 dark:text-slate-400">Refeições Prontas</button>
+      </div>
+      <div id="alimentos-bloco-banco" class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-xl font-bold">Banco de Alimentos</h2>
@@ -589,21 +595,6 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           Novo Alimento
         </button>
-      </div>
-
-      <!-- Refeições Prontas -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-        <div>
-          <h2 class="text-xl font-bold">Refeições Prontas</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Grupos de alimentos com pesos fixos para importar de uma vez.</p>
-        </div>
-        <button onclick="openTemplateEditor()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          Nova Refeição Pronta
-        </button>
-      </div>
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
-        <div id="templates-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
       </div>
 
       <!-- Barra de Busca -->
@@ -630,6 +621,24 @@
             </tbody>
           </table>
         </div>
+      </div>
+
+      </div>
+      <div id="alimentos-bloco-prontas" class="space-y-5 hidden">
+      <!-- Refeições Prontas -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold">Refeições Prontas</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Grupos de alimentos com pesos fixos para importar de uma vez.</p>
+        </div>
+        <button onclick="openTemplateEditor()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Nova Refeição Pronta
+        </button>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div id="templates-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      </div>
       </div>
     </section>
 
@@ -674,6 +683,24 @@
       </div>
 
       <input type="hidden" id="entry-edit-id" />
+
+      <div id="entry-mode-toggle" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        <button type="button" id="entry-mode-food-btn" onclick="entrySetMode('food')" class="py-2 rounded-lg text-sm font-semibold transition">Alimento</button>
+        <button type="button" id="entry-mode-template-btn" onclick="entrySetMode('template')" class="py-2 rounded-lg text-sm font-semibold transition">Refeição pronta</button>
+      </div>
+
+      <div id="entry-mode-template" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Refeição pronta</label>
+          <div id="entry-template-list" class="rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden max-h-52 overflow-y-auto"></div>
+        </div>
+        <div id="entry-template-items" class="space-y-2"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button onclick="closeModal('modal-entry')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
+          <button id="entry-template-confirm" onclick="entryTemplateConfirm()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-semibold shadow-sm transition" disabled>Lançar Itens</button>
+        </div>
+      </div>
+      <div id="entry-mode-food" class="space-y-4">
 
       <div>
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Refeição</label>
@@ -727,6 +754,7 @@
       <div id="entry-actions-edit" class="hidden flex justify-end gap-2 pt-2">
         <button onclick="closeModal('modal-entry')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Cancelar</button>
         <button onclick="saveMealEntry(false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">Salvar Item</button>
+      </div>
       </div>
     </div>
   </div>
@@ -1248,6 +1276,16 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           Adicionar alimento
         </button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Calorias totais (kcal)</label>
+          <div id="template-total-kcal" class="px-3 py-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-sm font-bold text-emerald-700 dark:text-emerald-300">0</div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Proteínas totais (g)</label>
+          <div id="template-total-prot" class="px-3 py-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-sm font-bold text-blue-700 dark:text-blue-300">0</div>
+        </div>
       </div>
       <div class="flex items-center gap-2 pt-2">
         <button id="template-delete-btn" onclick="templateDeleteEditing()" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-sm font-semibold hover:bg-rose-100 dark:hover:bg-rose-950/70 transition mr-auto">Excluir</button>
@@ -1808,9 +1846,7 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
               Adicionar em ${meal.label}
             </button>
-            <button onclick="openImportTemplateModal('${meal.key}')" class="w-full mt-2 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition">
-              Importar refeição pronta
-            </button>
+            ${mealEntries.length ? `<button onclick="saveCurrentAsTemplate('${meal.key}')" class="w-full mt-1 py-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition">Salvar como refeição pronta</button>` : ''}
           </div>
         `;
         mealsContainer.appendChild(card);
@@ -1912,7 +1948,8 @@
         showToast('Cadastre ao menos um alimento primeiro.', 'error');
         return;
       }
-      document.getElementById('modal-entry-title').textContent = 'Lançar Alimento';
+      document.getElementById('entry-mode-toggle').classList.remove('hidden');
+      entrySetMode('food');
       document.getElementById('entry-edit-id').value = '';
       document.getElementById('entry-meal-select').value = mealKey;
       document.getElementById('entry-food-filter').value = '';
@@ -1929,6 +1966,8 @@
       const entry = appState.currentDay.entries.find(e => e.id === entryId);
       if (!entry) return;
 
+      document.getElementById('entry-mode-toggle').classList.add('hidden');
+      entrySetMode('food');
       document.getElementById('modal-entry-title').textContent = 'Editar Item Lançado';
       document.getElementById('entry-edit-id').value = entry.id;
       document.getElementById('entry-meal-select').value = entry.meal;
@@ -3558,6 +3597,15 @@
       });
       return { kcal, prot };
     }
+    function alimentosMostrar(qual) {
+      const prontas = qual === 'prontas';
+      document.getElementById('alimentos-bloco-banco').classList.toggle('hidden', prontas);
+      document.getElementById('alimentos-bloco-prontas').classList.toggle('hidden', !prontas);
+      const on = 'py-2 rounded-lg text-sm font-semibold transition bg-white dark:bg-slate-900 shadow-sm text-emerald-700 dark:text-emerald-400';
+      const off = 'py-2 rounded-lg text-sm font-semibold transition text-slate-500 dark:text-slate-400';
+      document.getElementById('alimentos-atalho-banco').className = prontas ? off : on;
+      document.getElementById('alimentos-atalho-prontas').className = prontas ? on : off;
+    }
     function renderTemplatesList() {
       const box = document.getElementById('templates-list');
       if (!box) return;
@@ -3583,17 +3631,60 @@
         </div>`;
       }).join('');
     }
-    function templateItemRow(foodId, grams) {
+    let templateFromMeal = false;
+    function templateItemRow(foodId, grams, selectable) {
       const opts = getSortedFoods(appState.foods).map(f =>
         `<option value="${f.id}" ${f.id === foodId ? 'selected' : ''}>${f.name}</option>`).join('');
-      return `<div class="template-item-row flex items-center gap-2">
-        <select class="template-item-food flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">${opts}</select>
-        <input type="number" min="1" step="any" value="${grams || 100}" class="template-item-grams w-20 px-2 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-center">
-        <span class="text-xs text-slate-400">g</span>
-        <button type="button" onclick="this.closest('.template-item-row').remove()" class="p-1.5 text-slate-400 hover:text-rose-600">✕</button>
+      return `<div class="template-item-row rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2.5 space-y-1.5">
+        <div class="flex items-center gap-2">
+          ${selectable ? `<input type="checkbox" checked onchange="templateRecalc()" class="template-item-check w-5 h-5 shrink-0 rounded accent-emerald-600" title="Levar para a refeição pronta">` : ''}
+          <select onchange="templateRefreshOptions(); templateRecalc()" ${selectable ? 'disabled' : ''} class="template-item-food flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 ${selectable ? 'opacity-80' : ''}">${opts}</select>
+          <input type="number" min="1" step="any" value="${grams || 100}" oninput="templateRecalc()" class="template-item-grams w-20 shrink-0 px-2 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <span class="text-xs text-slate-400 shrink-0">g</span>
+          ${selectable ? '' : `<button type="button" onclick="this.closest('.template-item-row').remove(); templateRefreshOptions(); templateRecalc()" class="p-1.5 shrink-0 text-slate-400 hover:text-rose-600">✕</button>`}
+        </div>
+        <p class="template-item-info text-xs text-slate-500 dark:text-slate-400 pl-1"></p>
       </div>`;
     }
+    function templateRecalc() {
+      let kcal = 0, prot = 0;
+      document.querySelectorAll('#template-items .template-item-row').forEach(row => {
+        const check = row.querySelector('.template-item-check');
+        const selected = !check || check.checked;
+        row.classList.toggle('opacity-50', !selected);
+        const f = appState.foods.find(x => x.id === row.querySelector('.template-item-food').value);
+        const g = parseFloat(row.querySelector('.template-item-grams').value) || 0;
+        const info = row.querySelector('.template-item-info');
+        if (f && g > 0) {
+          const k = f.kcal100 * g / 100, pr = f.prot100 * g / 100;
+          if (selected) { kcal += k; prot += pr; }
+          if (info) info.innerHTML = `<span class="text-blue-600 dark:text-blue-400 font-medium">${formatNum(pr, 1)}g prot</span> • <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${Math.round(k)} kcal</span>`;
+        } else if (info) info.textContent = '';
+      });
+      const tk = document.getElementById('template-total-kcal');
+      const tp = document.getElementById('template-total-prot');
+      if (tk) tk.textContent = Math.round(kcal);
+      if (tp) tp.textContent = formatNum(prot, 1);
+    }
+    function saveCurrentAsTemplate(mealKey) {
+      const entries = appState.currentDay.entries.filter(e => e.meal === mealKey);
+      if (!entries.length) return;
+      const byFood = {};
+      entries.forEach(e => { byFood[e.foodId] = (byFood[e.foodId] || 0) + e.grams; });
+      templateFromMeal = true;
+      templateEditingId = null;
+      document.getElementById('template-editor-title').textContent = 'Salvar como Refeição Pronta';
+      document.getElementById('template-name').value = '';
+      document.getElementById('template-category').value = mealKey;
+      document.getElementById('template-delete-btn').classList.add('hidden');
+      document.getElementById('template-items').innerHTML =
+        Object.entries(byFood).map(([foodId, grams]) => templateItemRow(foodId, Math.round(grams), true)).join('');
+      templateRecalc();
+      openModal('modal-template-editor');
+      setTimeout(() => document.getElementById('template-name').focus(), 50);
+    }
     function openTemplateEditor(id) {
+      templateFromMeal = false;
       templateEditingId = id || null;
       const t = id ? (appState.mealTemplates || []).find(x => x.id === id) : null;
       document.getElementById('template-editor-title').textContent = t ? 'Editar Refeição Pronta' : 'Nova Refeição Pronta';
@@ -3603,19 +3694,38 @@
       document.getElementById('template-items').innerHTML =
         (t && t.items.length ? t.items : [{ foodId: appState.foods[0]?.id, grams: 100 }])
           .map(it => templateItemRow(it.foodId, it.grams)).join('');
+      templateRecalc();
       openModal('modal-template-editor');
     }
+    function templateRefreshOptions() {
+      const rows = [...document.querySelectorAll('#template-items .template-item-row')];
+      const chosen = rows.map(r => r.querySelector('.template-item-food').value);
+      rows.forEach((row, i) => {
+        const sel = row.querySelector('.template-item-food');
+        const current = sel.value;
+        sel.innerHTML = getSortedFoods(appState.foods)
+          .filter(f => f.id === current || !chosen.includes(f.id))
+          .map(f => `<option value="${f.id}" ${f.id === current ? 'selected' : ''}>${f.name}</option>`).join('');
+      });
+    }
     function templateAddItem() {
+      const chosen = [...document.querySelectorAll('#template-items .template-item-food')].map(sel => sel.value);
+      const next = getSortedFoods(appState.foods).find(f => !chosen.includes(f.id));
+      if (!next) { showToast('Todos os alimentos já estão na refeição.', 'info'); return; }
       document.getElementById('template-items').insertAdjacentHTML('beforeend',
-        templateItemRow(appState.foods[0]?.id, 100));
+        templateItemRow(next.id, 100));
+      templateRefreshOptions();
+      templateRecalc();
     }
     function templateSave() {
       const name = document.getElementById('template-name').value.trim();
       if (!name) { showToast('Dê um nome para a refeição pronta.', 'error'); return; }
-      const items = [...document.querySelectorAll('#template-items .template-item-row')].map(row => ({
-        foodId: row.querySelector('.template-item-food').value,
-        grams: parseFloat(row.querySelector('.template-item-grams').value) || 0
-      })).filter(it => it.foodId && it.grams > 0);
+      const items = [...document.querySelectorAll('#template-items .template-item-row')]
+        .filter(row => { const c = row.querySelector('.template-item-check'); return !c || c.checked; })
+        .map(row => ({
+          foodId: row.querySelector('.template-item-food').value,
+          grams: parseFloat(row.querySelector('.template-item-grams').value) || 0
+        })).filter(it => it.foodId && it.grams > 0);
       if (!items.length) { showToast('Adicione pelo menos um alimento com peso.', 'error'); return; }
       appState.mealTemplates = appState.mealTemplates || [];
       if (templateEditingId) {
@@ -3636,6 +3746,79 @@
     function templateDelete(id) {
       appState.mealTemplates = (appState.mealTemplates || []).filter(x => x.id !== id);
       saveState(); renderTemplatesList(); showToast('Refeição pronta excluída.');
+    }
+    let entryTemplateSelected = null;
+    function entrySetMode(mode) {
+      const isTpl = mode === 'template';
+      document.getElementById('entry-mode-food').classList.toggle('hidden', isTpl);
+      document.getElementById('entry-mode-template').classList.toggle('hidden', !isTpl);
+      const bf = document.getElementById('entry-mode-food-btn');
+      const bt = document.getElementById('entry-mode-template-btn');
+      const on = 'bg-white dark:bg-slate-900 shadow-sm text-emerald-700 dark:text-emerald-400';
+      const off = 'text-slate-500 dark:text-slate-400';
+      bf.className = 'py-2 rounded-lg text-sm font-semibold transition ' + (isTpl ? off : on);
+      bt.className = 'py-2 rounded-lg text-sm font-semibold transition ' + (isTpl ? on : off);
+      document.getElementById('modal-entry-title').textContent = isTpl ? 'Importar Refeição Pronta' : 'Lançar Alimento';
+      if (isTpl) entryRenderTemplates();
+    }
+    function entryRenderTemplates() {
+      entryTemplateSelected = null;
+      const mealKey = document.getElementById('entry-meal-select').value;
+      const list = (appState.mealTemplates || []).filter(t => !t.category || t.category === mealKey);
+      document.getElementById('entry-template-list').innerHTML = list.length
+        ? list.map(t => {
+            const tot = templateTotals(t);
+            return `<button type="button" onclick="entryTemplateSelect('${t.id}')" class="w-full text-left px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+              <span class="min-w-0">
+                <span class="block font-semibold text-sm text-slate-800 dark:text-slate-100 truncate">${t.name}</span>
+                <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${(t.items || []).map(it => { const f = appState.foods.find(x => x.id === it.foodId); return f ? f.name + ' ' + Math.round(it.grams) + 'g' : ''; }).filter(Boolean).join(' • ')}</span>
+              </span>
+              <span class="text-right shrink-0">
+                <span class="block text-sm font-bold text-emerald-600 dark:text-emerald-400">${Math.round(tot.kcal)} kcal</span>
+                <span class="block text-xs font-medium text-blue-600 dark:text-blue-400">${formatNum(tot.prot, 1)}g prot</span>
+              </span>
+            </button>`;
+          }).join('')
+        : '<p class="text-xs text-slate-400 px-4 py-3">Nenhuma refeição pronta desta categoria. Salve uma a partir dos alimentos lançados ou crie em Alimentos → Refeições Prontas.</p>';
+      document.getElementById('entry-template-items').innerHTML = '';
+      document.getElementById('entry-template-confirm').disabled = true;
+    }
+    function entryTemplateSelect(id) {
+      entryTemplateSelected = (appState.mealTemplates || []).find(x => x.id === id);
+      if (!entryTemplateSelected) return;
+      document.getElementById('entry-template-items').innerHTML =
+        '<p class="text-xs font-semibold text-slate-500 dark:text-slate-400 pt-1">Ajuste os pesos (opcional):</p>' +
+        entryTemplateSelected.items.map((it, i) => {
+          const f = appState.foods.find(x => x.id === it.foodId);
+          return `<div class="entry-template-row flex items-center gap-2">
+            <input type="checkbox" checked onchange="this.closest('.entry-template-row').classList.toggle('opacity-50', !this.checked)" class="entry-template-check w-5 h-5 shrink-0 rounded accent-emerald-600" title="Importar este item">
+            <span class="flex-1 min-w-0 truncate text-sm font-medium">${f ? f.name : '(alimento removido)'}</span>
+            <input type="number" min="0" step="any" value="${it.grams}" data-idx="${i}" class="entry-template-grams w-20 shrink-0 px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-center">
+            <span class="text-xs text-slate-400 shrink-0">g</span>
+          </div>`;
+        }).join('');
+      document.getElementById('entry-template-confirm').disabled = false;
+    }
+    function entryTemplateConfirm() {
+      if (!entryTemplateSelected) return;
+      const mealKey = document.getElementById('entry-meal-select').value;
+      const inputs = document.querySelectorAll('.entry-template-grams');
+      const checks = document.querySelectorAll('.entry-template-check');
+      let added = 0;
+      entryTemplateSelected.items.forEach((it, i) => {
+        if (checks[i] && !checks[i].checked) return;
+        const f = appState.foods.find(x => x.id === it.foodId);
+        const grams = parseFloat(inputs[i]?.value) || 0;
+        if (!f || grams <= 0) return;
+        appState.currentDay.entries.push({
+          id: 'e' + Date.now() + '_' + i, meal: mealKey,
+          foodId: f.id, foodName: f.name, grams,
+          prot: f.prot100 * grams / 100, kcal: f.kcal100 * grams / 100
+        });
+        added++;
+      });
+      saveState(); renderDay(); closeModal('modal-entry');
+      showToast(added + ' item(ns) lançado(s) de "' + entryTemplateSelected.name + '".');
     }
     function openImportTemplateModal(mealKey) {
       templateImportMeal = mealKey;
@@ -4991,6 +5174,7 @@
         goals: parsed.goals || { kcal: 1800, prot: 145 },
         bodyProfile: parsed.bodyProfile || { heightCm: 0, initialWeight: 0, goalWeight: 0 },
         foods: Array.isArray(parsed.foods) ? parsed.foods : [...DEFAULT_FOODS],
+        mealTemplates: Array.isArray(parsed.mealTemplates) ? parsed.mealTemplates : [],
         draftsByDate: parsed.draftsByDate || {},
         currentDay: parsed.currentDay || { date: getTodayISO(), entries: [] },
         history: Array.isArray(parsed.history) ? parsed.history : [],
