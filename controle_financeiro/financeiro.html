@@ -1089,8 +1089,8 @@
           <p class="text-xs text-slate-400 mt-0.5">Apenas os tipos cadastrados aqui aparecerão no cadastro de Gastos Fixos (ex: Moradia, Saúde, Assinaturas, Transporte).</p>
         </div>
         <div class="flex gap-2">
-          <input type="text" id="new-expense-type-input" onkeydown="if(event.key==='Enter'){addParamItem('expenseTypes','new-expense-type-input');}" placeholder="Novo tipo de gasto..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button onclick="addParamItem('expenseTypes','new-expense-type-input')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Adicionar</button>
+          <input type="text" id="new-expense-type-input" onkeydown="if(event.key==='Enter'){addParamItem('expenseTypes','new-expense-type-input');}" placeholder="Novo tipo de gasto..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button onclick="addParamItem('expenseTypes','new-expense-type-input')" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Adicionar</button>
         </div>
         <div id="list-expenseTypes" class="space-y-2 max-h-64 overflow-y-auto"></div>
       </div>
@@ -1148,8 +1148,8 @@
           <p class="text-xs text-slate-400 mt-0.5">Categorias de receita disponíveis ao lançar uma entrada (ex: Salário, Hora Extra, Renda Extra).</p>
         </div>
         <div class="flex gap-2">
-          <input type="text" id="new-income-type-input" onkeydown="if(event.key==='Enter'){addParamItem('incomeTypes','new-income-type-input');}" placeholder="Novo tipo de entrada (ex: Salário)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button onclick="addParamItem('incomeTypes','new-income-type-input')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Adicionar</button>
+          <input type="text" id="new-income-type-input" onkeydown="if(event.key==='Enter'){addParamItem('incomeTypes','new-income-type-input');}" placeholder="Novo tipo de entrada (ex: Salário)..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button onclick="addParamItem('incomeTypes','new-income-type-input')" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Adicionar</button>
         </div>
         <div id="list-incomeTypes" class="space-y-2 max-h-64 overflow-y-auto"></div>
       </div>
