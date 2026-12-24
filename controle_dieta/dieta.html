@@ -558,7 +558,7 @@
           <p id="stat-avg-prot" class="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">0g</p>
         </div>
         <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Dias Registrados</span>
+          <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Déficit Médio/Dia</span>
           <p id="stat-days-count" class="text-2xl font-extrabold text-slate-800 dark:text-white mt-1">0</p>
         </div>
         <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
@@ -3387,7 +3387,16 @@
       // Atualiza cards de médias
       document.getElementById('stat-avg-kcal').textContent = activeDays > 0 ? `${Math.round(sumKcal / activeDays)} kcal` : '0 kcal';
       document.getElementById('stat-avg-prot').textContent = activeDays > 0 ? `${formatNum(sumProt / activeDays, 1)}g` : '0g';
-      document.getElementById('stat-days-count').textContent = `${activeDays} dias`;
+      const _manut = calcManutencao();
+      const _defEl = document.getElementById('stat-days-count');
+      if (_manut && activeDays > 0) {
+        const _def = Math.round(_manut.manutencao - sumKcal / activeDays);
+        _defEl.textContent = (_def >= 0 ? '-' : '+') + Math.abs(_def) + ' kcal';
+        _defEl.className = 'text-2xl font-extrabold mt-1 ' + (_def >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+      } else {
+        _defEl.textContent = '--';
+        _defEl.className = 'text-2xl font-extrabold text-slate-800 dark:text-white mt-1';
+      }
 
       const weightDiffEl = document.getElementById('stat-weight-period-diff');
       if (periodWeights.length >= 2) {
