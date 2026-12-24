@@ -407,6 +407,21 @@
         </div>
       </div>
 
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gasto Diário</span>
+        <div class="mt-2 grid grid-cols-2 gap-4">
+          <div>
+            <div class="flex items-baseline gap-1.5"><span id="manutencao-basal" class="text-3xl font-extrabold text-slate-900 dark:text-white">--</span><span class="text-sm font-medium text-slate-500">kcal</span></div>
+            <p class="text-xs text-slate-400 mt-1">Basal — só por estar vivo</p>
+          </div>
+          <div>
+            <div class="flex items-baseline gap-1.5"><span id="manutencao-total" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">--</span><span class="text-sm font-medium text-slate-500">kcal</span></div>
+            <p class="text-xs text-slate-400 mt-1">Manutenção — para manter o peso</p>
+          </div>
+        </div>
+        <p id="manutencao-aviso" class="text-xs text-slate-400 mt-2"></p>
+      </div>
+
       <!-- Painel Diagnóstico Detalhado de IMC e Faixa Saudável -->
       <div id="bmi-diagnosis-card" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -450,8 +465,7 @@
                 <th class="px-4 py-3 font-semibold text-right">Peso</th>
                 <th class="px-4 py-3 font-semibold text-right">Variação</th>
                 <th class="px-4 py-3 font-semibold text-right">IMC</th>
-                <th class="px-5 py-3 font-semibold text-right">Ações</th>
-              </tr>
+                              </tr>
             </thead>
             <tbody id="weights-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
               <!-- Preenchido via JS -->
@@ -878,6 +892,22 @@
               <input type="number" id="profile-goal-weight-input" step="0.01" placeholder="Ex: 72.0" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" />
             </div>
           </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Idade (anos)</label>
+              <input type="number" id="profile-age-input" min="10" max="100" step="1" placeholder="Ex: 30" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nível de Atividade</label>
+              <select id="profile-activity-input" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="1.2">Sedentário (escritório, sem exercício)</option>
+                <option value="1.375">Levemente ativo (1–3x/semana)</option>
+                <option value="1.55">Moderadamente ativo (3–5x/semana)</option>
+                <option value="1.725">Muito ativo (6–7x/semana)</option>
+              </select>
+            </div>
+          </div>
+          <p id="profile-manutencao-preview" class="text-xs text-slate-500 dark:text-slate-400"></p>
         </div>
       </div>
 
@@ -1241,6 +1271,7 @@
         <input type="text" inputmode="numeric" autocomplete="off" id="weight-value-input" placeholder="Ex: 78,25" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" />
       </div>
       <div class="flex justify-end gap-2 pt-2">
+        <button id="weight-delete-btn" onclick="deleteEditingWeight()" class="hidden px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-sm font-semibold hover:bg-rose-100 dark:hover:bg-rose-950/70 transition mr-auto">Excluir</button>
         <button onclick="closeModal('modal-weight')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
         <button onclick="saveWeightFromModal()" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold">Salvar Peso</button>
       </div>
@@ -2689,7 +2720,27 @@
       return { label: 'Obesidade Grau III', badgeClass: 'bg-rose-200 text-rose-800 dark:bg-rose-950 dark:text-rose-200' };
     }
 
+    function calcManutencao() {
+      const bp = appState.bodyProfile || {};
+      const heightCm = normalizeHeightMeters(bp.heightCm) * 100;
+      const sorted = getSortedWeightsDesc();
+      const weight = sorted[0] ? sorted[0].weight : (Number(bp.initialWeight) || 0);
+      const age = Number(bp.age) || 0;
+      if (!weight || !heightCm || !age) return null;
+      const tmb = 10 * weight + 6.25 * heightCm - 5 * age + 5;
+      return { tmb, manutencao: tmb * (Number(bp.activity) || 1.2) };
+    }
+    function renderManutencao() {
+      const m = calcManutencao();
+      const b = document.getElementById('manutencao-basal');
+      const t = document.getElementById('manutencao-total');
+      const a = document.getElementById('manutencao-aviso');
+      if (!b) return;
+      if (m) { b.textContent = Math.round(m.tmb); t.textContent = Math.round(m.manutencao); a.textContent = ''; }
+      else { b.textContent = '--'; t.textContent = '--'; a.textContent = 'Informe idade e nível de atividade em Configurações → Metas e Corpo para calcular.'; }
+    }
     function renderWeightSection() {
+      renderManutencao();
       const heightM = normalizeHeightMeters(appState.bodyProfile.heightCm);
 
       const sortedDesc = getSortedWeightsDesc();
@@ -2764,7 +2815,7 @@
       tbody.innerHTML = '';
 
       if (rawDesc.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400 text-xs">Nenhuma pesagem registrada ainda.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-xs">Nenhuma pesagem registrada ainda.</td></tr>`;
         return;
       }
 
@@ -2791,13 +2842,6 @@
           <td class="px-4 py-3 text-right font-bold text-purple-600 dark:text-purple-400">${formatKg(item.weight)} kg</td>
           <td class="px-4 py-3 text-right text-xs">${diffHtml}</td>
           <td class="px-4 py-3 text-right text-xs font-medium text-slate-600 dark:text-slate-300">${rowBmi > 0 ? formatNum(rowBmi, 1) : '--'}</td>
-          <td class="px-5 py-3 text-right">
-            <div class="inline-flex items-center gap-1">
-              <button onclick="event.stopPropagation(); confirmDeleteWeight('${item.id}')" title="Excluir" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
-              </button>
-            </div>
-          </td>
         `;
         tbody.appendChild(tr);
       });
@@ -2822,9 +2866,16 @@
         document.getElementById('weight-date-input').value = getTodayISO();
         document.getElementById('weight-value-input').value = '';
       }
+      document.getElementById('weight-delete-btn').classList.toggle('hidden', !editId);
       openModal('modal-weight');
     }
 
+    function deleteEditingWeight() {
+      const id = document.getElementById('weight-edit-id').value;
+      if (!id) return;
+      closeModal('modal-weight');
+      confirmDeleteWeight(id);
+    }
     function saveWeightFromModal() {
       const editId = document.getElementById('weight-edit-id').value;
       const newDate = document.getElementById('weight-date-input').value;
@@ -2903,6 +2954,7 @@
             </div>
             <div class="text-right">
               <p class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">${Math.round(record.totals.kcal)} kcal</p>
+              ${(() => { const m = calcManutencao(); if (!m) return ''; const d = Math.round(m.manutencao - record.totals.kcal); return '<p class="text-xs font-bold ' + (d >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400') + '">' + (d >= 0 ? 'Déficit de ' + d + ' kcal' : 'Superávit de ' + Math.abs(d) + ' kcal') + '</p>'; })()}
               <p class="text-xs font-bold text-blue-600 dark:text-blue-400">${formatNum(record.totals.prot, 1)}g proteína</p>
             </div>
           </div>
@@ -4075,6 +4127,12 @@
       document.getElementById('profile-height-input').value = heightM ? heightM.toFixed(2) : '';
       document.getElementById('profile-initial-weight-input').value = appState.bodyProfile.initialWeight || '';
       document.getElementById('profile-goal-weight-input').value = appState.bodyProfile.goalWeight || '';
+      document.getElementById('profile-age-input').value = appState.bodyProfile.age || '';
+      document.getElementById('profile-activity-input').value = String(appState.bodyProfile.activity || 1.2);
+      const _m = calcManutencao();
+      document.getElementById('profile-manutencao-preview').textContent = _m
+        ? 'Gasto basal (só por estar vivo): ' + Math.round(_m.tmb) + ' kcal/dia • Manutenção: ' + Math.round(_m.manutencao) + ' kcal/dia'
+        : 'Informe idade, altura e peso para calcular basal e manutenção.';
       document.getElementById('app-title-input').value = appState.appTitle || DEFAULT_APP_TITLE;
       openModal('modal-goals');
     }
@@ -4104,6 +4162,9 @@
       }
       if (!isNaN(initialW) && initialW > 0) newProfile.initialWeight = Number(initialW.toFixed(2));
       if (!isNaN(goalW) && goalW > 0) newProfile.goalWeight = Number(goalW.toFixed(2));
+      const ageRaw = parseInt(document.getElementById('profile-age-input').value);
+      if (!isNaN(ageRaw) && ageRaw >= 10 && ageRaw <= 100) newProfile.age = ageRaw;
+      newProfile.activity = parseFloat(document.getElementById('profile-activity-input').value) || 1.2;
 
       appState.goals = { kcal, prot };
       appState.bodyProfile = newProfile;
