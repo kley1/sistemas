@@ -445,7 +445,7 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700 dark:text-slate-200">Parcelas do Mês</h3>
-        <button onclick="openVariableModal(null, 'prazo')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+        <button id="btn-lancar-parcelado" onclick="openVariableModal(null, 'prazo')" class="px-3.5 py-2 rounded-xl bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 shrink-0">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
           Lançar Parcelado
         </button>
@@ -2165,6 +2165,8 @@
       document.getElementById('month-projection-badge').classList.toggle('hidden', off === 0);
       document.getElementById('btn-month-prev').disabled = off <= 0;
       document.getElementById('btn-month-next').disabled = off >= max;
+      const btnParc = document.getElementById('btn-lancar-parcelado');
+      if (btnParc) btnParc.disabled = off > 0;
       document.getElementById('month-nav-hint').textContent = max > 0
         ? `Parcelamentos até ${formatMonthLabelBR(getViewYm(max))}`
         : 'Sem parcelamentos nos próximos meses';
