@@ -136,8 +136,7 @@
       <nav class="hidden xl:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
         <button onclick="switchTab('resumo')" data-tab="resumo" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Visão Geral</button>
         <button onclick="switchTab('mensais')" data-tab="mensais" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Gastos Fixos</button>
-        <button onclick="switchTab('parcelados')" data-tab="parcelados" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Parcelados</button>
-        <button onclick="switchTab('avista')" data-tab="avista" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">À Vista</button>
+        <button onclick="switchTab('lancamentos')" data-tab="lancamentos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Lançamentos</button>
         <button onclick="switchTab('alimentacao')" data-tab="alimentacao" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Alimentação</button>
         <button onclick="switchTab('pagamentos')" data-tab="pagamentos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">Pagamentos</button>
       </nav>
@@ -193,6 +192,7 @@
   <!-- Conteúdo Principal -->
   <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
 
+    <div id="month-bar-home"></div>
     <!-- Barra de Navegação entre Meses (parcelados) e Fechar Mês -->
     <div id="month-bar" class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-2 flex-wrap">
@@ -390,18 +390,21 @@
       </div>
     </section>
 
+    <!-- ==================== ABA: LANÇAMENTOS (À VISTA / PARCELADOS) ==================== -->
+    <section id="tab-lancamentos" class="tab-content hidden space-y-4">
+      <div>
+        <h2 class="text-xl font-bold">Lançamentos</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Compras à vista e parceladas, no mesmo lugar.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        <button id="lanc-sub-avista" onclick="switchLancamentosSub('avista')" class="px-3 py-2 rounded-lg text-sm font-semibold transition">À Vista</button>
+        <button id="lanc-sub-parcelados" onclick="switchLancamentosSub('parcelados')" class="px-3 py-2 rounded-lg text-sm font-semibold transition">Parcelados</button>
+      </div>
+      <div id="month-bar-slot"></div>
+    </section>
+
     <!-- ==================== ABA 3: PARCELADOS ==================== -->
     <section id="tab-parcelados" class="tab-content hidden space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-bold">Gastos Parcelados</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Compras parceladas. Use as setas do mês para ver como ficam as parcelas nos próximos meses.</p>
-        </div>
-        <button onclick="openVariableModal(null, 'prazo')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 self-start sm:self-auto">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          Lançar Parcelado
-        </button>
-      </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
@@ -442,7 +445,10 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700 dark:text-slate-200">Parcelas do Mês</h3>
-          <span id="inst-entries-badge" class="text-xs font-semibold text-slate-400">0 parcelas</span>
+        <button onclick="openVariableModal(null, 'prazo')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Lançar Parcelado
+        </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left tbl-center">
@@ -463,16 +469,6 @@
 
     <!-- ==================== ABA 4: À VISTA ==================== -->
     <section id="tab-avista" class="tab-content hidden space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-bold">Gastos à Vista</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Compras à vista no pix, débito ou dinheiro. São zerados ao fechar o mês, exceto os recorrentes.</p>
-        </div>
-        <button onclick="openVariableModal(null, 'avista')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 self-start sm:self-auto">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          Lançar à Vista
-        </button>
-      </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
@@ -537,7 +533,10 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700 dark:text-slate-200">Lançamentos à Vista do Mês</h3>
-          <span id="cash-entries-badge" class="text-xs font-semibold text-slate-400">0 lançamentos</span>
+        <button onclick="openVariableModal(null, 'avista')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Lançar à Vista
+        </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left tbl-center">
@@ -782,7 +781,7 @@
 
   <!-- Navegação Inferior Mobile -->
   <nav class="xl:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5">
-    <div class="grid grid-cols-6 gap-0.5">
+    <div class="grid grid-cols-5 gap-0.5">
       <button onclick="switchTab('resumo')" data-tab="resumo" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
         Resumo
@@ -791,13 +790,9 @@
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
         Fixos
       </button>
-      <button onclick="switchTab('parcelados')" data-tab="parcelados" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
+      <button onclick="switchTab('lancamentos')" data-tab="lancamentos" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" /></svg>
-        Parcelados
-      </button>
-      <button onclick="switchTab('avista')" data-tab="avista" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" /></svg>
-        À Vista
+        Lançamentos
       </button>
       <button onclick="switchTab('alimentacao')" data-tab="alimentacao" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -1949,6 +1944,7 @@
       if (!el) return;
       el.addEventListener('input', () => {
         el.value = formatMoneyMask(el.value);
+        if (id === 'var-installment-value-input') updateInstallmentTotalPreview();
       });
     }
 
@@ -2188,9 +2184,26 @@
       refreshCurrentTab();
     }
 
+    let lancamentosSub = 'avista';
+    function switchLancamentosSub(sub) { lancamentosSub = sub; switchTab('lancamentos'); }
     function switchTab(tabName) {
+      if (tabName === 'parcelados' || tabName === 'avista') { lancamentosSub = tabName; tabName = 'lancamentos'; }
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+      if (tabName === 'lancamentos') {
+        document.getElementById(`tab-${lancamentosSub}`).classList.remove('hidden');
+        ['avista', 'parcelados'].forEach(sub => {
+          const btn = document.getElementById(`lanc-sub-${sub}`);
+          const active = sub === lancamentosSub;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('dark:bg-slate-900', active);
+          btn.classList.toggle('text-emerald-600', active);
+          btn.classList.toggle('dark:text-emerald-400', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('dark:text-slate-400', !active);
+        });
+      }
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tabName;
@@ -2214,7 +2227,10 @@
       });
 
       // Barra de meses: só na tela inicial e nos parcelados. "Fechar Mês" só na tela inicial.
-      document.getElementById('month-bar').classList.toggle('hidden', !['resumo', 'parcelados'].includes(tabName));
+      const monthBar = document.getElementById('month-bar');
+      if (tabName === 'lancamentos') document.getElementById('month-bar-slot').appendChild(monthBar);
+      else document.getElementById('month-bar-home').after(monthBar);
+      monthBar.classList.toggle('hidden', !(tabName === 'resumo' || (tabName === 'lancamentos' && lancamentosSub === 'parcelados')));
       document.getElementById('btn-close-month').classList.toggle('hidden', tabName !== 'resumo');
 
       refreshCurrentTab();
@@ -2694,7 +2710,6 @@
       document.getElementById('inst-count-month').textContent = `${list.length} parcela(s) neste mês`;
       document.getElementById('inst-sum-remaining').textContent = formatBRL(remaining);
       document.getElementById('inst-count-remaining').textContent = 'Parcelas restantes a partir deste mês';
-      document.getElementById('inst-entries-badge').textContent = `${list.length} parcela(s)`;
 
       renderSimpleAccountRows('inst-accounts-tbody', metrics, 'installment', 'text-amber-600 dark:text-amber-400', 'Nenhuma parcela neste mês.');
 
@@ -2751,7 +2766,6 @@
 
       document.getElementById('cash-sum-total').textContent = formatBRL(metrics.cashTotal);
       document.getElementById('cash-count-total').textContent = `${list.length} gasto(s) à vista no mês`;
-      document.getElementById('cash-entries-badge').textContent = `${list.length} lançamento(s)`;
 
       // Indicadores: recorrentes (cobrados / ainda não cobrados) e não recorrentes
       const sumOf = arr => arr.reduce((acc, i) => acc + (i.type === 'entrada' ? -1 : 1) * (Number(i.value) || 0), 0);
