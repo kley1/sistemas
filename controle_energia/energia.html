@@ -1296,10 +1296,10 @@
         if (budget > 0 && hasUpdate) {
           const diff = budget - sc.estimatedCost;
           if (diff >= 0) {
-            budgetHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">Dentro (-${formatBRL(diff)})</span>`;
+            budgetHtml = `<span class="inline-flex flex-col sm:flex-row sm:gap-1 items-center px-2.5 py-1 rounded-2xl sm:rounded-full text-[11px] font-semibold leading-tight bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400"><span class="whitespace-nowrap">Dentro</span><span class="whitespace-nowrap">(-${formatBRL(diff)})</span></span>`;
             mobileBudgetValue = `<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">-${formatBRL(diff)}</span>`;
           } else {
-            budgetHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400">Acima (+${formatBRL(Math.abs(diff))})</span>`;
+            budgetHtml = `<span class="inline-flex flex-col sm:flex-row sm:gap-1 items-center px-2.5 py-1 rounded-2xl sm:rounded-full text-[11px] font-semibold leading-tight bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400"><span class="whitespace-nowrap">Acima</span><span class="whitespace-nowrap">(+${formatBRL(Math.abs(diff))})</span></span>`;
             mobileBudgetValue = `<span class="text-xs font-bold text-rose-600 dark:text-rose-400">+${formatBRL(Math.abs(diff))}</span>`;
           }
         } else if (budget > 0 && !hasUpdate) {
