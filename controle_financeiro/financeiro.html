@@ -566,10 +566,6 @@
         <button onclick="confirmCloseFoodMonth()" title="Zera os lançamentos de alimentação e baixa um backup" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition flex items-center justify-center gap-2">
           Fechar Mês da Alimentação
         </button>
-        <button onclick="openFoodExpenseModal()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-          Lançar Gasto Alimentação
-        </button>
         </div>
       </div>
 
@@ -630,18 +626,14 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700 dark:text-slate-200">Lançamentos de Alimentação no Mês</h3>
-          <span id="food-entries-badge" class="text-xs font-semibold text-slate-400">0 lançamentos</span>
+        <button onclick="openFoodExpenseModal()" class="px-3.5 py-2 shrink-0 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+          Lançar Gasto
+        </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left tbl-center">
-            <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs uppercase">
-              <tr>
-                <th class="px-5 py-3.5 font-semibold">Data</th>
-                <th class="px-4 py-3.5 font-semibold">Descrição / Local</th>
-                <th class="px-4 py-3.5 font-semibold text-right">Valor</th>
-              </tr>
-            </thead>
-            <tbody id="food-expenses-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody id="food-expenses-tbody">
               <!-- Preenchido via JS -->
             </tbody>
           </table>
@@ -3118,23 +3110,40 @@
       // Lista de lançamentos de alimentação
       const tbody = document.getElementById('food-expenses-tbody');
       tbody.innerHTML = '';
-      document.getElementById('food-entries-badge').textContent = `${expenses.length} lançamento(s)`;
 
       if (expenses.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="px-5 py-8 text-center text-slate-400 text-sm">Nenhum gasto de alimentação lançado.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="2" class="px-5 py-8 text-center text-slate-400 text-sm">Nenhum gasto de alimentação lançado.</td></tr>`;
         return;
       }
 
-      const sorted = [...expenses].sort((a, b) => b.date.localeCompare(a.date));
+      const sorted = expenses.map((item, idx) => ({ item, idx })).sort((a, b) => b.item.date.localeCompare(a.item.date) || a.idx - b.idx).map(x => x.item);
+      // Fechamento por dia (extrato): gasto do dia e saldo restante ao fim daquele dia
+      const dayTotals = {};
+      expenses.forEach(item => { dayTotals[item.date] = (dayTotals[item.date] || 0) + (item.type === 'entrada' ? -item.value : item.value); });
+      const daysAsc = Object.keys(dayTotals).sort();
+      const dayBalance = {};
+      let accSpent = 0;
+      daysAsc.forEach(d => { accSpent += dayTotals[d]; dayBalance[d] = m.foodBudget - accSpent; });
+      let lastDay = null;
       sorted.forEach(item => {
+        if (item.date !== lastDay) {
+          lastDay = item.date;
+          const head = document.createElement('tr');
+          head.className = 'border-t border-slate-200 dark:border-slate-700';
+          const dayLabel = new Date(item.date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+          head.innerHTML = `
+            <td class="col-left px-5 pt-5 pb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">${dayLabel}</td>
+            <td class="px-5 pt-5 pb-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap" style="text-align:right">${dayTotals[item.date] >= 0 ? '-' : '+'}${formatBRL(Math.abs(dayTotals[item.date]))}</td>
+          `;
+          tbody.appendChild(head);
+        }
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition cursor-pointer';
         tr.title = 'Clique para abrir';
         tr.onclick = () => openFoodExpenseModal(item.id);
         tr.innerHTML = `
-          <td class="px-5 py-3 font-medium text-slate-600 dark:text-slate-300">${formatDateBR(item.date)}</td>
-          <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">${item.desc}</td>
-          <td class="px-4 py-3 text-right font-bold ${item.type === 'entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${item.type === 'entrada' ? '+' : '-'} ${formatBRL(item.value)}</td>
+          <td class="col-left px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">${item.desc}</td>
+          <td class="px-5 py-3 font-bold whitespace-nowrap ${item.type === 'entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}" style="text-align:right">${item.type === 'entrada' ? '+' : '-'} ${formatBRL(item.value)}</td>
         `;
         tbody.appendChild(tr);
       });
