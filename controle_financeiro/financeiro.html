@@ -943,6 +943,11 @@
           <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Parcela Atual neste Mês</label>
           <input type="number" id="var-current-parcel-num" min="1" max="120" value="1" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
+        <label id="var-next-month-row" class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+          <input type="checkbox" id="var-next-month-check" class="w-4 h-4 accent-amber-600" />
+          <span>Começar só no próximo mês</span>
+        </label>
+        <p id="var-next-month-hint" class="text-[11px] text-slate-400 ml-6">Não entra neste mês; aparece na projeção do próximo e passa a valer ao fechar o mês.</p>
         <p id="var-installment-summary-text" class="text-[11px] font-medium text-amber-800 dark:text-amber-300">
           As parcelas serão lançadas automaticamente neste mês e nos próximos meses.
         </p>
@@ -2142,7 +2147,7 @@
     function getMaxInstallmentOffset() {
       let max = 0;
       appState.installments.forEach(i => {
-        const left = (Number(i.totalParcels) || 1) - (Number(i.parcelNum) || 1);
+        const left = (Number(i.totalParcels) || 1) - (i.parcelNum == null ? 1 : Number(i.parcelNum));
         if (left > max) max = left;
       });
       return max;
@@ -2275,7 +2280,7 @@
 
       const closed = formatMonthLabelBR(appState.baseMonth);
       appState.installments = appState.installments
-        .map(i => ({ ...i, parcelNum: (Number(i.parcelNum) || 1) + 1 }))
+        .map(i => ({ ...i, parcelNum: (i.parcelNum == null ? 1 : Number(i.parcelNum)) + 1 }))
         .filter(i => i.parcelNum <= (Number(i.totalParcels) || 1));
       appState.cashExpenses = appState.cashExpenses
         .filter(i => i.recurring)
@@ -2318,7 +2323,7 @@
     // Parcelas que aparecem no mês "offset" meses à frente do mês em aberto
     function getInstallmentsForOffset(offset) {
       return appState.installments
-        .map(i => ({ ...i, shownParcel: (Number(i.parcelNum) || 1) + offset }))
+        .map(i => ({ ...i, shownParcel: (i.parcelNum == null ? 1 : Number(i.parcelNum)) + offset }))
         .filter(i => i.shownParcel >= 1 && i.shownParcel <= (Number(i.totalParcels) || 1));
     }
 
@@ -2353,12 +2358,12 @@
         addToAccount(item.accountId, 'installment', v);
       });
 
-      const cashList = offset === 0 ? appState.cashExpenses : [];
+      const cashList = offset === 0 ? appState.cashExpenses : appState.cashExpenses.filter(i => i.recurring);
       cashList.forEach(item => {
         const v = (item.type === 'entrada' ? -1 : 1) * (Number(item.value) || 0);
         cashTotal += v;
         // Recorrente ainda não cobrado: entra nos cálculos do mês, mas não na fatura por conta
-        if (isCashLaunched(item)) addToAccount(item.accountId, 'cash', v);
+        if (offset > 0 || isCashLaunched(item)) addToAccount(item.accountId, 'cash', v);
       });
       const totalVariable = installmentsTotal + cashTotal;
 
@@ -2472,7 +2477,7 @@
       setText('hm-installments-sum', formatBRL(m.installmentsTotal));
       setText('hm-installments-count', `${m.installmentsCount} parcela(s) neste mês`);
       setText('hm-cash-sum', formatBRL(m.cashTotal));
-      setText('hm-cash-count', appState.viewOffset === 0 ? `${m.cashCount} lançamento(s)` : 'Somente no mês em aberto');
+      setText('hm-cash-count', appState.viewOffset === 0 ? `${m.cashCount} lançamento(s)` : `${m.cashCount} recorrente(s) projetado(s)`);
       setText('hm-fixed-sum', formatBRL(m.fixedMonthly));
       setText('hm-fixed-count', `${m.fixedCount} conta(s) fixa(s)`);
       setText('hm-nonfixed-sum', formatBRL(m.nonFixedMonthly));
@@ -2860,6 +2865,9 @@
       const hasAccounts = populateParamSelect('var-account-select', 'accounts');
       document.getElementById('var-account-hint').classList.toggle('hidden', hasAccounts);
       document.getElementById('var-recurring-check').checked = false;
+      document.getElementById('var-next-month-check').checked = false;
+      document.getElementById('var-next-month-row').classList.toggle('hidden', !!editId);
+      document.getElementById('var-next-month-hint').classList.toggle('hidden', !!editId);
       document.getElementById('var-launched-check').checked = true;
 
       if (editId) {
@@ -2877,7 +2885,8 @@
           document.getElementById('var-installments-count').value = item.totalParcels || 2;
           setMoneyInputValue(document.getElementById('var-installment-value-input'), item.value);
           // mostra a parcela do mês que está sendo visualizado
-          document.getElementById('var-current-parcel-num').value = (Number(item.parcelNum) || 1) + appState.viewOffset;
+          document.getElementById('var-current-parcel-num').value = Math.max(1, (item.parcelNum == null ? 1 : Number(item.parcelNum)) + appState.viewOffset);
+          document.getElementById('var-next-month-check').checked = (item.parcelNum == null ? 1 : Number(item.parcelNum)) + appState.viewOffset < 1;
           document.getElementById('var-start-parcel-row').classList.remove('hidden');
           updateInstallmentTotalPreview();
         } else {
@@ -2960,6 +2969,7 @@
           parcelNum = shown - offset;
         }
 
+        if (document.getElementById('var-next-month-check').checked) parcelNum -= 1;
         const record = {
           id: editId || generateId('ve'),
           groupId: existingInst?.groupId || generateId('grp'),
