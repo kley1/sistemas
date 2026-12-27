@@ -643,10 +643,6 @@
         </div>
         <div class="flex flex-wrap gap-2 self-start sm:self-auto">
           <button onclick="confirmConcludePayments()" title="Volta todas as contas para A Pagar e reaplica os orçamentos" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-sm transition">Concluir Pagamentos</button>
-          <button onclick="openBillModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-            Nova Conta
-          </button>
         </div>
       </div>
 
@@ -666,6 +662,14 @@
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Falta Pagar</span>
           <div class="mt-2"><span id="pay-pending" class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400">R$ 0,00</span></div>
           <p id="pay-pending-count" class="text-xs text-slate-400 mt-1">0 contas a pagar</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Contas Pagas</span>
+          <div class="mt-2 flex items-baseline gap-2"><span id="pay-progress-text" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0/0</span><span id="pay-progress-pct" class="text-sm font-bold text-slate-400">0%</span></div>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-3">
+            <div id="pay-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
         </div>
       </div>
 
@@ -734,15 +738,10 @@
       <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <h3 class="font-bold text-sm text-slate-700 dark:text-slate-200">Contas a Pagar</h3>
-          <div class="w-40 sm:w-52">
-            <div class="flex items-center justify-between gap-2">
-              <span id="pay-progress-text" class="text-xs font-bold text-slate-600 dark:text-slate-300">0/0</span>
-              <span id="pay-progress-pct" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">0%</span>
-            </div>
-            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
-              <div id="pay-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-            </div>
-          </div>
+          <button onclick="openBillModal()" class="px-3.5 py-2 shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+            Nova Conta
+          </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left tbl-center">
