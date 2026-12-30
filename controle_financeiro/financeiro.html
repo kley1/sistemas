@@ -673,11 +673,16 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Orçamento dos Pagadores</span>
           <div class="mt-2"><span id="pay-budget" class="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400">R$ 0,00</span></div>
           <p id="pay-budget-count" class="text-xs text-slate-400 mt-1">0 pagadores</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Saldo em Conta</span>
+          <div class="mt-2"><span id="pay-account-balance" class="text-2xl sm:text-3xl font-extrabold text-teal-600 dark:text-teal-400">R$ 0,00</span></div>
+          <p class="text-xs text-slate-400 mt-1">Orçamento − já pago</p>
         </div>
         <div id="pay-balance-card" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between">
@@ -699,12 +704,13 @@
           <table class="w-full text-sm text-left tbl-center">
             <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs uppercase">
               <tr>
-                <th class="px-4 py-3 font-semibold col-left">Pagador</th>
-                <th class="px-4 py-3 font-semibold text-right">Orçamento</th>
-                <th class="px-4 py-3 font-semibold text-right">Total a Pagar</th>
-                <th class="px-4 py-3 font-semibold text-right">Já Pago</th>
-                <th class="px-4 py-3 font-semibold text-right">Falta Pagar</th>
-                <th class="px-4 py-3 font-semibold text-right">Sobra / Falta</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold col-left">Pagador</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold text-right">Orçamento</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold text-right">Total a Pagar</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold text-right">Já Pago</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold text-right">Falta Pagar</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold text-right">Sobra / Falta</th>
+                <th class="px-2 sm:px-4 py-3 font-semibold text-right">Saldo em Conta</th>
               </tr>
             </thead>
             <tbody id="pay-payers-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
@@ -3392,6 +3398,10 @@
       setText('pay-budget', formatBRL(m.budgetTotal));
       setText('pay-budget-count', `${p.payers.length} pagador(es) cadastrado(s)`);
 
+      const accBalEl = document.getElementById('pay-account-balance');
+      accBalEl.textContent = formatBRL(m.afterPaid);
+      accBalEl.className = `text-2xl sm:text-3xl font-extrabold ${m.afterPaid >= 0 ? 'text-teal-600 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400'}`;
+
       const balEl = document.getElementById('pay-balance');
       const badge = document.getElementById('pay-balance-badge');
       balEl.textContent = formatBRL(m.balance);
@@ -3418,39 +3428,43 @@
         const g = m.byPayer[x.id] || emptyAgg;
         const budget = Number(x.budget) || 0;
         const diff = budget - g.total;
+        const accountBalance = budget - g.paid;
         html += `
           <tr onclick="openPartyModal('payer', '${x.id}')" title="Clique para abrir" class="${statusRowCls(g)} cursor-pointer">
-            <td class="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100 col-left">${escHtml(x.name)}</td>
-            <td class="px-4 py-3 text-right font-semibold text-sky-600 dark:text-sky-400">${formatBRL(budget)}</td>
-            <td class="px-4 py-3 text-right font-semibold text-slate-800 dark:text-slate-200">${formatBRL(g.total)}</td>
-            <td class="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">${formatBRL(g.paid)}</td>
-            <td class="px-4 py-3 text-right font-semibold text-rose-600 dark:text-rose-400">${formatBRL(g.pending)}</td>
-            <td class="px-4 py-3 text-right font-extrabold ${colorForBalance(diff)}">${diff >= 0 ? '+' : '−'} ${formatBRL(Math.abs(diff))}</td>
+            <td class="px-2 sm:px-4 py-3 font-semibold text-slate-800 dark:text-slate-100 col-left">${escHtml(x.name)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-sky-600 dark:text-sky-400 whitespace-nowrap">${formatBRL(budget)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${formatBRL(g.total)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${formatBRL(g.paid)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">${formatBRL(g.pending)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-extrabold whitespace-nowrap ${colorForBalance(diff)}">${diff >= 0 ? '+' : '−'} ${formatBRL(Math.abs(diff))}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-extrabold whitespace-nowrap ${accountBalance >= 0 ? 'text-teal-600 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400'}">${formatBRL(accountBalance)}</td>
           </tr>`;
       });
       if (m.byPayer['__none']) {
         const g = m.byPayer['__none'];
         html += `
           <tr class="${statusRowCls(g)}">
-            <td class="px-4 py-3 italic text-slate-500 dark:text-slate-400 col-left">Sem pagador definido</td>
-            <td class="px-4 py-3 text-right text-slate-400">—</td>
-            <td class="px-4 py-3 text-right font-semibold text-slate-800 dark:text-slate-200">${formatBRL(g.total)}</td>
-            <td class="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">${formatBRL(g.paid)}</td>
-            <td class="px-4 py-3 text-right font-semibold text-rose-600 dark:text-rose-400">${formatBRL(g.pending)}</td>
-            <td class="px-4 py-3 text-right text-slate-400">—</td>
+            <td class="px-2 sm:px-4 py-3 italic text-slate-500 dark:text-slate-400 col-left">Sem pagador definido</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-slate-400">—</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${formatBRL(g.total)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${formatBRL(g.paid)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap">${formatBRL(g.pending)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-slate-400">—</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-slate-400">—</td>
           </tr>`;
       }
       if (p.payers.length === 0 && !m.byPayer['__none']) {
-        html = `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400 text-sm">Nenhum pagador cadastrado. Cadastre quem vai pagar as contas e defina o orçamento de cada um.</td></tr>`;
+        html = `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400 text-sm">Nenhum pagador cadastrado. Cadastre quem vai pagar as contas e defina o orçamento de cada um.</td></tr>`;
       } else {
         html += `
           <tr class="bg-slate-50 dark:bg-slate-800/80 font-extrabold">
-            <td class="px-4 py-3 text-slate-900 dark:text-white col-left">TOTAL</td>
-            <td class="px-4 py-3 text-right text-sky-600 dark:text-sky-400">${formatBRL(m.budgetTotal)}</td>
-            <td class="px-4 py-3 text-right text-slate-900 dark:text-white">${formatBRL(a.total)}</td>
-            <td class="px-4 py-3 text-right text-emerald-600 dark:text-emerald-400">${formatBRL(a.paid)}</td>
-            <td class="px-4 py-3 text-right text-rose-600 dark:text-rose-400">${formatBRL(a.pending)}</td>
-            <td class="px-4 py-3 text-right ${colorForBalance(m.balance)}">${m.balance >= 0 ? '+' : '−'} ${formatBRL(Math.abs(m.balance))}</td>
+            <td class="px-2 sm:px-4 py-3 text-slate-900 dark:text-white col-left">TOTAL</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-sky-600 dark:text-sky-400 whitespace-nowrap">${formatBRL(m.budgetTotal)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-slate-900 dark:text-white whitespace-nowrap">${formatBRL(a.total)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${formatBRL(a.paid)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right text-rose-600 dark:text-rose-400 whitespace-nowrap">${formatBRL(a.pending)}</td>
+            <td class="px-2 sm:px-4 py-3 text-right whitespace-nowrap ${colorForBalance(m.balance)}">${m.balance >= 0 ? '+' : '−'} ${formatBRL(Math.abs(m.balance))}</td>
+            <td class="px-2 sm:px-4 py-3 text-right whitespace-nowrap ${m.afterPaid >= 0 ? 'text-teal-600 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400'}">${formatBRL(m.afterPaid)}</td>
           </tr>`;
       }
       pBody.innerHTML = html;
