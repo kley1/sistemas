@@ -2705,7 +2705,14 @@
       const list = getInstallmentsForOffset(offset);
       const metrics = getMonthMetrics(offset);
 
-      const remaining = list.reduce((acc, i) => acc + (Number(i.value) || 0) * (i.totalParcels - i.shownParcel + 1), 0);
+      // Restante inclui parcelamentos que ainda vão começar (parcelNum 0 ou menor):
+      // todas as parcelas deles ainda faltam pagar.
+      const remaining = appState.installments.reduce((acc, i) => {
+        const shown = (i.parcelNum == null ? 1 : Number(i.parcelNum)) + offset;
+        const total = Number(i.totalParcels) || 1;
+        if (shown > total) return acc;
+        return acc + (Number(i.value) || 0) * (total - Math.max(shown, 1) + 1);
+      }, 0);
 
       document.getElementById('inst-sum-month').textContent = formatBRL(metrics.installmentsTotal);
       document.getElementById('inst-count-month').textContent = `${list.length} parcela(s) neste mês`;
@@ -2870,8 +2877,10 @@
       document.getElementById('var-account-hint').classList.toggle('hidden', hasAccounts);
       document.getElementById('var-recurring-check').checked = false;
       document.getElementById('var-next-month-check').checked = false;
-      document.getElementById('var-next-month-row').classList.toggle('hidden', !!editId);
-      document.getElementById('var-next-month-hint').classList.toggle('hidden', !!editId);
+      // "Começar só no próximo mês" também na edição: permite jogar um parcelado
+      // já lançado para o mês seguinte (parcelNum 0) sem excluir e recadastrar.
+      document.getElementById('var-next-month-row').classList.remove('hidden');
+      document.getElementById('var-next-month-hint').classList.remove('hidden');
       document.getElementById('var-launched-check').checked = true;
 
       if (editId) {
