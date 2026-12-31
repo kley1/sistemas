@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CarroControl — Gastos da Compra do Carro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
+<style>
+body{font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent}
+button,label,select{ touch-action:manipulation }
+@media(max-width:640px){input,select,textarea{font-size:16px!important}}
+.valor{color:#0f172a}
+.dark .valor{color:#ffffff}
+.valor-positivo{color:#059669}
+.dark .valor-positivo{color:#34d399}
+.valor-estimado{color:#d97706}
+.dark .valor-estimado{color:#fbbf24}
+.cor-sky{color:#0284c7}.dark .cor-sky{color:#38bdf8}
+.cor-rose{color:#e11d48}.dark .cor-rose{color:#fb7185}
+.cor-indigo{color:#4f46e5}.dark .cor-indigo{color:#818cf8}
+.cor-amber{color:#d97706}.dark .cor-amber{color:#fbbf24}
+.cor-emerald{color:#059669}.dark .cor-emerald{color:#34d399}
+.cor-teal{color:#0d9488}.dark .cor-teal{color:#2dd4bf}
+.cor-blue{color:#2563eb}.dark .cor-blue{color:#60a5fa}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen pb-10">
+<div id="loading-overlay" class="fixed inset-0 z-[200] bg-slate-100 dark:bg-slate-950 flex flex-col items-center justify-center gap-4">
+  <div class="w-12 h-12 rounded-full border-4 border-violet-200 dark:border-violet-900 border-t-violet-600 animate-spin"></div>
+  <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Carregando...</p>
+  <p class="text-xs text-slate-400 dark:text-slate-500">Buscando seus dados, aguarde um instante.</p>
+</div>
+<div id="toast-container" class="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-4 z-[300] flex flex-col gap-2 max-w-sm sm:w-full pointer-events-none"></div>
+<header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l1.5-4.5A2.25 2.25 0 017.38 7.5h9.24a2.25 2.25 0 012.13 1.5l1.5 4.5M3.75 13.5h16.5M3.75 13.5v3.75A2.25 2.25 0 006 19.5h.75m10.5 0H18a2.25 2.25 0 002.25-2.25V13.5M7.5 16.5h.008v.008H7.5V16.5zm9 0h.008v.008H16.5V16.5z"/></svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-bold text-lg tracking-tight leading-none whitespace-nowrap">CarroControl</h1>
+        <span id="sync-indicator" class="block max-w-[42vw] sm:max-w-none truncate text-[11px] text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap"></span>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-2 shrink-0">
+    <button id="btn-entrar-topo" onclick="authGateShow()" class="hidden shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Entrar</button>
+<button onclick="openSettingsModal()" title="Configurações" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    </button>
+    <a href="../index.html" title="Voltar à escolha de sistemas" class="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition whitespace-nowrap">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/></svg>
+      <span class="hidden lg:inline">Sair</span>
+    </a>
+    </div>
+  </div>
+</header>
+<main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+  <section id="tab-resumo" class="tab-content space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="bg-emerald-600 text-white rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider opacity-80">Carro + Manutenção</p>
+        <p id="total-carro-manut" class="text-2xl sm:text-3xl font-extrabold mt-1">R$ 0,00</p>
+        <p id="diff-fipe" class="text-xs mt-1 opacity-90"></p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total geral</p>
+        <p id="total-geral" class="text-2xl sm:text-3xl font-extrabold mt-1 valor">R$ 0,00</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Todas as categorias</p>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Valor real / Estimativa</p>
+        <p id="total-pago" class="text-2xl sm:text-3xl font-extrabold mt-1 valor-positivo">R$ 0,00</p>
+        <p id="total-estimado" class="text-xs valor-estimado font-semibold mt-1"></p>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="cards-categorias"></div>
+    <div class="flex items-center gap-2">
+      <label for="filtro-categorias" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">Filtrar</label>
+      <select id="filtro-categorias" onchange="filtrar(this.value)" class="flex-1 sm:flex-none sm:min-w-[220px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+    </div>
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="font-bold text-sm" id="lanc-titulo">Gastos</h2>
+        <button onclick="openGastoModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">+ Lançar Gasto</button>
+      </div>
+      <div id="lista-gastos" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-50 dark:bg-slate-800/50">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total</span>
+        <span id="lista-total" class="font-extrabold valor">R$ 0,00</span>
+      </div>
+    </div>
+  </section>
+  
+  
+</main>
+
+<div id="modal-gasto" class="hidden fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="absolute inset-0 bg-slate-900/60" onclick="closeGastoModal()"></div>
+  <div class="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[92dvh] overflow-y-auto">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+      <h3 id="gasto-modal-titulo" class="font-bold">Lançar Gasto</h3>
+      <button onclick="closeGastoModal()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+    </div>
+    <div class="px-5 py-4 space-y-4">
+      <div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Descrição</label>
+        <input id="g-desc" type="text" placeholder="Ex.: Revisão, IPVA, Bluetooth" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"/></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Valor (R$)</label>
+          <input id="g-valor" type="text" inputmode="decimal" placeholder="0,00" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"/></div>
+        <div id="g-data-wrap"><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Data</label>
+          <input id="g-data" type="date" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"/></div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Categoria</label>
+        <select id="g-categoria" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"></select></div>
+      <div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Situação</label>
+        <div class="mt-1 grid grid-cols-2 gap-2">
+          <button id="g-pago-btn" onclick="setSituacao('pago')" class="py-2.5 rounded-xl text-sm font-semibold border transition">Pago</button>
+          <button id="g-estimado-btn" onclick="setSituacao('estimado')" class="py-2.5 rounded-xl text-sm font-semibold border transition">Estimado</button>
+        </div></div>
+      <div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Observação (opcional)</label>
+        <input id="g-obs" type="text" placeholder="Ex.: orçamento, falta fazer" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"/></div>
+    </div>
+    <div class="px-5 py-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+      <button id="g-excluir" onclick="excluirGasto()" class="hidden px-3 py-2.5 rounded-xl bg-red-50 dark:bg-red-950 text-red-600 text-sm font-semibold">Excluir</button>
+      <button onclick="closeGastoModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+      <button onclick="salvarGasto()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Salvar</button>
+    </div>
+  </div>
+</div>
+<div id="modal-settings" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[92dvh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h3 class="font-bold text-lg">Configurações</h3>
+      <button onclick="closeModal('modal-settings')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl overflow-x-auto">
+      <button type="button" data-settings-tab="geral" onclick="switchSettingsTab('geral')" class="settings-tab flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Geral</button>
+      <button type="button" data-settings-tab="backup" onclick="switchSettingsTab('backup')" class="settings-tab flex-1 whitespace-nowrap px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all">Backup</button>
+    </div>
+    <div id="settings-pane-geral" class="settings-pane space-y-4">
+<div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Nome do carro</label>
+        <input id="s-carro" type="text" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"/></div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tema</label>
+        <div class="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+          <button type="button" onclick="setTheme('light')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-600 shadow-sm dark:bg-transparent dark:text-slate-400 dark:shadow-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+            Claro
+          </button>
+          <button type="button" onclick="setTheme('dark')" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:bg-slate-900 dark:text-emerald-400 dark:shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+            Escuro
+          </button>
+        </div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-500 uppercase tracking-wide">Valor FIPE (R$)</label>
+        <input id="s-fipe" type="text" inputmode="decimal" class="mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-3 py-2.5 outline-none focus:border-emerald-500"/></div>
+          </div>
+      <div id="settings-pane-backup" class="settings-pane hidden space-y-4">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Backup e Sincronização entre Dispositivos</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Exporte todos os seus dados (gastos do carro, FIPE e configurações) para continuar no celular ou no computador.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+          <!-- Exportar -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+              </div>
+              <h3 class="font-bold text-lg">Exportar Dados Atuais</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Gera um arquivo <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">.json</code> completo com todos os gastos do carro e configurações.</p>
+            </div>
+            <div class="space-y-2.5 pt-2">
+              <button onclick="exportBackupFile()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                Baixar Arquivo de Backup (.json)
+              </button>
+              <button onclick="copyBackupText()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">
+                Copiar Código de Backup (Área de Transferência)
+              </button>
+            </div>
+          </div>
+
+          <!-- Importar -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
+              </div>
+              <h3 class="font-bold text-lg">Importar Backup</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Selecione o arquivo <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">.json</code> ou cole o código para restaurar seus dados.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="importBackupFile(event)">
+              <button type="button" onclick="document.getElementById('backup-file-input').click()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
+                Selecionar Arquivo de Backup (.json)
+              </button>
+              <textarea
+                id="backup-paste-input"
+                rows="5"
+                placeholder="Ou cole o código JSON aqui (de qualquer tamanho)..."
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono leading-relaxed resize-y max-h-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              ></textarea>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  onclick="importBackupText()"
+                  class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold hover:opacity-90 transition"
+                >
+                  Restaurar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Backup na Nuvem (Supabase) -->
+          <div class="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col space-y-4">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" /></svg>
+              </div>
+              <h3 class="font-bold text-lg">Backup na Nuvem</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Logado, tudo é enviado automaticamente a cada alteração e, ao abrir, o sistema consulta a nuvem. Sem logar, nada sai deste aparelho.</p>
+            </div>
+
+            <!-- Configuração (feita uma única vez; fica salva neste navegador) -->
+            <div id="cloud-config-box" class="space-y-3">
+              <div>
+                <label for="cloud-email-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">E-mail cadastrado</label>
+                <input id="cloud-email-input" type="email" autocomplete="username" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              </div>
+              <div>
+                <label for="cloud-password-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Senha</label>
+                <input id="cloud-password-input" type="password" autocomplete="current-password" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">A senha não é guardada. O login permanece ativo neste navegador.</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <button type="button" onclick="cloudSaveAndConnect()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Entrar</button>
+                <button type="button" id="cloud-cancel-edit-btn" onclick="cloudCancelEdit()" class="hidden w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Cancelar edição</button>
+              </div>
+            </div>
+
+            <!-- Ações (após conectar) -->
+            <div id="cloud-actions-box" class="hidden space-y-2.5">
+              <p class="text-xs text-slate-600 dark:text-slate-400">Conectado como <strong id="cloud-user-label" class="text-slate-800 dark:text-slate-200 break-all"></strong></p>
+              <button type="button" id="cloud-upload-btn" onclick="cloudUpload()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Enviar backup para a nuvem</button>
+              <button type="button" id="cloud-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="syncNow(true)" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Sincronizar agora</button>
+                <button type="button" onclick="cloudLogout()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">Sair da conta</button>
+              </div>
+            </div>
+
+            <div id="cloud-status" class="hidden text-xs rounded-xl p-3 whitespace-pre-wrap break-words"></div>
+            <div id="cloud-found-box" class="hidden">
+              <button type="button" id="cloud-restore-btn" onclick="cloudRestoreStart()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Restaurar backup encontrado</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status do Armazenamento Local -->
+        <div class="bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-600 dark:text-slate-400">
+            <span class="font-semibold text-slate-800 dark:text-slate-200">Persistência Local Ativa:</span> Seus dados são salvos automaticamente neste navegador.
+            <span id="storage-summary" class="block sm:inline sm:ml-1"></span>
+          </div>
+          <button onclick="openResetConfirmModal()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+            Reiniciar Tudo (Baixar Backup e Limpar)
+          </button>
+        </div>
+      </div>
+
+    <div id="settings-footer-save" class="flex justify-end gap-2 pt-2">
+      <button onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+      <button onclick="saveSettings()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Salvar</button>
+    </div>
+    <div id="settings-footer-close" class="hidden flex justify-end gap-2 pt-2">
+      <button onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Fechar</button>
+    </div>
+  </div>
+</div>
+  <!-- Tela de login (protótipo): entra uma vez, sessão fica salva -->
+  <div id="auth-gate" class="fixed inset-0 z-[100] hidden bg-slate-100 dark:bg-slate-950 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="font-bold text-xl">CarroControl</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Entre para sincronizar automaticamente com a nuvem.</p>
+      </div>
+      <div>
+        <label for="auth-email-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">E-mail</label>
+        <input id="auth-email-input" type="email" autocomplete="username" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+      </div>
+      <div>
+        <label for="auth-password-input" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Senha</label>
+        <input id="auth-password-input" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')authGateLogin()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+      </div>
+      <div id="auth-gate-status" class="hidden text-xs rounded-xl p-3 bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300"></div>
+      <button type="button" id="auth-login-btn" onclick="authGateLogin()" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Entrar</button>
+      <button type="button" onclick="authGateOffline()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition">Usar sem logar (só neste aparelho)</button>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 text-center">O login fica salvo neste aparelho. Sem logar, nada é enviado para a nuvem.</p>
+    </div>
+  </div>
+
+
+  <!-- Popup: abertura sem login -->
+  <div id="modal-sem-login" class="fixed inset-0 z-[110] hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+      <div class="text-4xl">📱</div>
+      <h3 class="font-bold text-lg">Você não está logado</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Os dados serão salvos apenas <strong>neste navegador</strong> e nada será enviado para a nuvem. Para sincronizar, entre pela tela inicial da Central ou pela área de backup.</p>
+      <button type="button" onclick="closeModal('modal-sem-login')" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">Entendi, continuar</button>
+    </div>
+  </div>
+
+  <!-- Modal: dados diferentes ao logar -->
+  <div id="modal-login-sync" class="fixed inset-0 z-[110] hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="font-bold text-lg">Dados diferentes</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-300">Os dados deste aparelho estão diferentes dos dados da nuvem. Qual você quer manter? Nada é enviado nem importado antes da sua escolha.</p>
+      <div class="text-xs bg-slate-100 dark:bg-slate-800 rounded-xl p-3 space-y-1.5">
+        <div>📱 <strong>Este aparelho</strong> — última alteração: <strong id="login-sync-local-date">—</strong></div>
+        <div>☁️ <strong>Nuvem</strong> — última alteração: <strong id="login-sync-cloud-date">—</strong></div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button type="button" onclick="loginSyncChoose('cloud')" class="w-full px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">Importar da nuvem</button>
+        <button type="button" onclick="loginSyncChoose('local')" class="w-full px-4 py-3 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-sm font-semibold">Enviar os deste aparelho</button>
+      </div>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Ao importar, os dados atuais deste aparelho ficam guardados como cópia de segurança.</p>
+    </div>
+  </div>
+
+  <!-- Modal: Sincronização (atalho para o backup na nuvem) -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Sincronização</h3>
+        <button onclick="closeModal('modal-sync')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Nuvem ainda não configurada -->
+      <div id="sync-unconfigured-box" class="hidden space-y-3">
+        <div class="text-sm rounded-xl p-3 bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+          Você está usando <strong>sem logar</strong>: nada é enviado para a nuvem. Entre para sincronizar automaticamente.
+        </div>
+        <button type="button" onclick="closeModal('modal-sync'); authGateShow();" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition">Entrar com e-mail e senha</button>
+      </div>
+
+      <!-- Nuvem configurada -->
+      <div id="sync-configured-box" class="hidden space-y-2.5">
+        <button type="button" id="sync-now-btn" onclick="syncNow(true)" class="w-full py-3 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Sincronizar agora (baixar da nuvem)</button>
+        <p id="sync-last-label" class="text-[11px] text-slate-500 dark:text-slate-400 text-center"></p>
+        <button type="button" id="sync-upload-btn" onclick="syncUploadNow(true)" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Enviar agora para a nuvem</button>
+        <button type="button" id="sync-info-btn" onclick="cloudInfo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-50">Consultar backup na nuvem</button>
+        <div id="sync-status" class="hidden text-xs rounded-xl p-3 whitespace-pre-wrap break-words"></div>
+        <div id="sync-found-box" class="hidden">
+          <button type="button" id="sync-restore-btn" onclick="cloudRestoreStart()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">Restaurar backup encontrado</button>
+        </div>
+        <div class="pt-1 flex justify-center">
+          <button type="button" onclick="syncGoToBackupSettings()" class="text-xs font-semibold text-slate-600 dark:text-slate-400 hover:underline">Ir para as configurações de backup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Confirmação Genérica -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="font-bold text-lg">Confirmar Ação</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+        <button id="confirm-action-btn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Importação com dados já cadastrados -->
+  <div id="modal-import-choice" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <h3 class="font-bold text-lg">Dados já cadastrados</h3>
+      <div id="import-choice-message" class="text-sm text-slate-600 dark:text-slate-300 space-y-2"></div>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="confirmImportChoice('replace')" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Substituir pelos do backup</button>
+        <button onclick="confirmImportChoice('new')" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Cadastrar só o que é novo</button>
+        <button onclick="confirmImportChoice('cancel')" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar importação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Restaurar backup da nuvem -->
+  <div id="modal-cloud-restore" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <h3 class="font-bold text-lg">Restaurar backup da nuvem</h3>
+      <div class="text-sm text-slate-600 dark:text-slate-300 space-y-2">
+        <p><strong class="text-rose-600 dark:text-rose-400">Atenção:</strong> a restauração vai <strong>substituir todos os dados atuais</strong> deste dispositivo pelos dados do backup da nuvem.</p>
+        <div id="cloud-restore-summary" class="text-xs bg-slate-100 dark:bg-slate-800 rounded-xl p-3 space-y-0.5"></div>
+      </div>
+      <label class="flex items-start gap-2.5 cursor-pointer select-none">
+        <input type="checkbox" id="cloud-restore-backup-check" onchange="cloudSaveBackupChoice()" class="mt-0.5 w-4 h-4 rounded accent-emerald-600" />
+        <span class="text-sm text-slate-700 dark:text-slate-200">Baixar um backup local dos dados atuais antes de restaurar
+          <span class="block text-[11px] text-slate-500 dark:text-slate-400">Sua escolha fica lembrada para as próximas restaurações.</span></span>
+      </label>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="cloudConfirmRestore()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Restaurar e substituir dados atuais</button>
+        <button type="button" onclick="cloudCancelRestore()" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+
+<script>
+const STORAGE_KEY='carrocontrol_state_v1';
+const STORAGE_KEY_ANTIGA='carrocontrol_prototipo_v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const parseValor=s=>{ if(typeof s==='number')return s; s=String(s||'').replace(/[^\d,.-]/g,''); if(s.includes(','))s=s.replace(/\./g,'').replace(',','.'); const n=parseFloat(s); return isNaN(n)?0:n; };
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtData=d=>{ if(!d)return''; const[a,m,dd]=d.split('-'); return dd+'/'+m+'/'+a; };
+function seed(){ return {nomeCarro:'',fipe:0,gastos:[]}; }
+const CATEGORIAS_FIXAS=[{id:'carro',nome:'Carro',somaCarroManut:true},{id:'manutencao',nome:'Manutenção',somaCarroManut:true},{id:'acessorios',nome:'Acessórios',somaCarroManut:false},{id:'documentacao',nome:'Documentação',somaCarroManut:false}];
+let state;
+function normalizeCarroState(parsed){
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)) return null;
+  if(!Array.isArray(parsed.gastos)) return null;
+  if(parsed.invoices!==undefined||parsed.currentCycle!==undefined||parsed.monthlyBudget!==undefined||parsed.foods!==undefined||parsed.transactions!==undefined) return null;
+  const gastos=[];
+  for(const g of parsed.gastos){
+    if(!g||typeof g!=='object') return null;
+    gastos.push({...g,
+      id:g.id||uid(),
+      descricao:String(g.descricao??''),
+      valor:Number(g.valor)||0,
+      categoria:CATEGORIAS_FIXAS.some(c=>c.id===g.categoria)?g.categoria:'manutencao',
+      data:g.situacao==='estimado'?'':String(g.data||''),
+      situacao:g.situacao==='estimado'?'estimado':'pago',
+      obs:String(g.obs??'')});
+  }
+  return {nomeCarro:String(parsed.nomeCarro??parsed.carro??''),fipe:Number(parsed.fipe)||0,gastos};
+}
+function loadState(){
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    if(saved){ state=normalizeCarroState(JSON.parse(saved))||seed(); return; }
+    const antiga=localStorage.getItem(STORAGE_KEY_ANTIGA);
+    if(antiga){ state=normalizeCarroState(JSON.parse(antiga))||seed(); }
+    else state=seed();
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  }catch(e){ state=seed(); }
+}
+function save(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    updateStorageSummary();
+    if(typeof syncOnLocalSave==='function') syncOnLocalSave();
+  }catch(e){ toast('Erro ao salvar dados localmente.'); }
+}
+function updateStorageSummary(){
+  const el=document.getElementById('storage-summary');
+  if(el) el.textContent=`(${state.gastos.length} gasto(s) lançado(s))`;
+}
+let tema=localStorage.getItem('carrocontrol_tema')||'light';
+function applyTheme(){ document.documentElement.classList.toggle('dark',tema==='dark'); }
+function setTheme(mode){ tema=mode; localStorage.setItem('carrocontrol_tema',tema); applyTheme(); }
+applyTheme();
+let filtro='todas', editGastoId=null, situacaoAtual='pago';
+function toast(msg){
+  const el=document.createElement('div');
+  el.className='pointer-events-auto bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold rounded-2xl px-4 py-3 shadow-lg';
+  el.textContent=msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+const totalCategoria=id=>state.gastos.filter(g=>g.categoria===id).reduce((s,g)=>s+g.valor,0);
+const nomeCategoria=id=>(CATEGORIAS_FIXAS.find(c=>c.id===id)||{}).nome||'Sem categoria';
+function render(){
+  const PALETA=['cor-sky','cor-rose','cor-indigo','cor-amber','cor-emerald','cor-teal','cor-blue'];
+  document.getElementById('cards-categorias').innerHTML=CATEGORIAS_FIXAS.map((c,i)=>`
+    <button onclick="filtrar('${c.id}')" class="text-left bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${esc(c.nome)}</p>
+      <p class="text-2xl font-extrabold mt-1 ${PALETA[i%PALETA.length]}">${fmt(totalCategoria(c.id))}</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${state.gastos.filter(g=>g.categoria===c.id).length} lançamento(s)</p>
+    </button>`).join('');
+  const carroManut=CATEGORIAS_FIXAS.filter(c=>c.somaCarroManut).reduce((s,c)=>s+totalCategoria(c.id),0);
+  const geral=state.gastos.reduce((s,g)=>s+g.valor,0);
+  const pago=state.gastos.filter(g=>g.situacao==='pago').reduce((s,g)=>s+g.valor,0);
+  const estimado=geral-pago;
+  document.getElementById('total-carro-manut').textContent=fmt(carroManut);
+  const diff=state.fipe-carroManut;
+  document.getElementById('diff-fipe').textContent=state.fipe?`FIPE ${fmt(state.fipe)} · Diferença ${diff<0?'−':'+'} ${fmt(Math.abs(diff))}`:'';
+  document.getElementById('total-geral').textContent=fmt(geral);
+  document.getElementById('total-pago').textContent=fmt(pago);
+  document.getElementById('total-estimado').textContent=estimado?`Estimativa: ${fmt(estimado)}`:'Sem estimativa';
+    const sel=document.getElementById('filtro-categorias');
+  sel.innerHTML=[{id:'todas',nome:'Todos'},...CATEGORIAS_FIXAS].map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  sel.value=filtro;
+  const lista=state.gastos.filter(g=>filtro==='todas'||g.categoria===filtro).sort((a,b)=>{
+    const ea=a.situacao==='estimado', eb=b.situacao==='estimado';
+    if(ea!==eb) return ea?1:-1;
+    if(!ea && (a.data||'')!==(b.data||'')) return (a.data||'').localeCompare(b.data||'');
+    return b.valor-a.valor;
+  });
+  document.getElementById('lanc-titulo').textContent=filtro==='todas'?'Gastos':nomeCategoria(filtro);
+  document.getElementById('lista-gastos').innerHTML=lista.length?lista.map(linhaGasto).join(''):'<p class="px-4 py-6 text-sm text-slate-500">Nenhum gasto aqui.</p>';
+  document.getElementById('lista-total').textContent=fmt(lista.reduce((s,g)=>s+g.valor,0));
+    document.getElementById('g-categoria').innerHTML=CATEGORIAS_FIXAS.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+}
+function linhaGasto(g){
+  return `<button onclick="openGastoModal('${g.id}')" class="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left">
+    <span class="min-w-0">
+      <span class="block font-semibold text-sm truncate">${esc(g.descricao)}</span>
+      <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">${esc(nomeCategoria(g.categoria))}${g.situacao!=='estimado'&&g.data?' · '+fmtData(g.data):''}${g.obs?' · '+esc(g.obs):''}</span>
+    </span>
+    <span class="text-right shrink-0">
+      <span class="block font-bold whitespace-nowrap ${g.situacao==='estimado'?'valor-estimado':'valor'}">${fmt(g.valor)}</span>
+      ${g.situacao==='estimado'?'<span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400">ESTIMADO</span>':''}
+    </span>
+  </button>`;
+}
+function filtrar(id){ filtro=id; render(); }
+function setSituacao(s){
+  situacaoAtual=s;
+  document.getElementById('g-data-wrap').classList.toggle('hidden',s==='estimado');
+  const on='bg-emerald-600 text-white border-emerald-600', off='border-slate-200 dark:border-slate-700';
+  document.getElementById('g-pago-btn').className='py-2.5 rounded-xl text-sm font-semibold border transition '+(s==='pago'?on:off);
+  document.getElementById('g-estimado-btn').className='py-2.5 rounded-xl text-sm font-semibold border transition '+(s==='estimado'?'bg-amber-500 text-white border-amber-500':off);
+}
+function openGastoModal(id=null){
+  editGastoId=id;
+  const g=id?state.gastos.find(x=>x.id===id):null;
+  document.getElementById('gasto-modal-titulo').textContent=g?'Editar Gasto':'Lançar Gasto';
+  document.getElementById('g-desc').value=g?g.descricao:'';
+  document.getElementById('g-valor').value=g?String(g.valor).replace('.',','):'';
+  document.getElementById('g-data').value=g?(g.data||''):new Date().toISOString().slice(0,10);
+  document.getElementById('g-categoria').value=g?g.categoria:(filtro!=='todas'?filtro:(CATEGORIAS_FIXAS[0]||{}).id);
+  document.getElementById('g-obs').value=g?(g.obs||''):'';
+  document.getElementById('g-excluir').classList.toggle('hidden',!g);
+  setSituacao(g?g.situacao:'pago');
+  document.getElementById('modal-gasto').classList.remove('hidden');
+}
+function closeGastoModal(){ document.getElementById('modal-gasto').classList.add('hidden'); }
+function salvarGasto(){
+  const descricao=document.getElementById('g-desc').value.trim();
+  const valor=parseValor(document.getElementById('g-valor').value);
+  if(!descricao||valor<=0){ toast('Preenche descrição e valor.'); return; }
+  const dados={descricao,valor,data:situacaoAtual==='estimado'?'':document.getElementById('g-data').value,categoria:document.getElementById('g-categoria').value,situacao:situacaoAtual,obs:document.getElementById('g-obs').value.trim()};
+  if(editGastoId){ Object.assign(state.gastos.find(x=>x.id===editGastoId),dados); }
+  else state.gastos.push({id:uid(),...dados});
+  save(); render(); closeGastoModal(); toast('Gasto salvo.');
+}
+function excluirGasto(){
+  state.gastos=state.gastos.filter(x=>x.id!==editGastoId);
+  save(); render(); closeGastoModal(); toast('Gasto excluído.');
+}
+function switchSettingsTab(name){
+  document.querySelectorAll('.settings-pane').forEach(p=>p.classList.toggle('hidden',p.id!==`settings-pane-${name}`));
+  document.querySelectorAll('.settings-tab').forEach(btn=>{
+    const active=btn.dataset.settingsTab===name;
+    ['bg-white','dark:bg-slate-900','text-emerald-600','dark:text-emerald-400','shadow-sm'].forEach(c=>btn.classList.toggle(c,active));
+    ['text-slate-600','dark:text-slate-400'].forEach(c=>btn.classList.toggle(c,!active));
+  });
+  const isBackup=name==='backup';
+  document.getElementById('settings-footer-save').classList.toggle('hidden',isBackup);
+  document.getElementById('settings-footer-close').classList.toggle('hidden',!isBackup);
+  if(isBackup){ updateStorageSummary(); cloudRefreshUI(); }
+}
+function openSettingsModal(){
+  switchSettingsTab('geral');
+  document.getElementById('s-carro').value=state.nomeCarro||'';
+  document.getElementById('s-fipe').value=state.fipe?String(state.fipe).replace('.',','):'';
+  openModal('modal-settings');
+}
+function saveSettings(){
+  state.nomeCarro=document.getElementById('s-carro').value.trim();
+  state.fipe=parseValor(document.getElementById('s-fipe').value);
+  save(); render(); closeModal('modal-settings'); toast('Configurações salvas.');
+}
+function openModal(id){ document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+
+// ==================== BACKUP LOCAL (EXPORTAR / IMPORTAR / REINICIAR) ====================
+function getTodayISO(){
+  const now=new Date(); const offset=now.getTimezoneOffset()*60000;
+  return new Date(now-offset).toISOString().split('T')[0];
+}
+function getBackupPayload(){
+  return JSON.stringify({app:'CarroControl',version:1,exportedAt:new Date().toISOString(),data:state},null,2);
+}
+function exportBackupFile(){
+  const blob=new Blob([getBackupPayload()],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url;
+  a.download=`carrocontrol_backup_${getTodayISO()}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Arquivo de backup baixado!');
+}
+function copyBackupText(){
+  const textarea=document.createElement('textarea');
+  textarea.value=getBackupPayload();
+  document.body.appendChild(textarea); textarea.select();
+  try{ document.execCommand('copy'); toast('Código de backup copiado!'); }
+  catch(e){ toast('Não foi possível copiar.'); }
+  document.body.removeChild(textarea);
+}
+let pendingImport=null;
+function cloneData(v){ return JSON.parse(JSON.stringify(v)); }
+function mergeBackupData(work,incoming,mode){
+  const replace=mode==='replace';
+  const cf={gastos:0,settings:0};
+  work.gastos=Array.isArray(work.gastos)?work.gastos:[];
+  incoming.gastos.forEach(g=>{
+    const ex=work.gastos.find(x=>x.id===g.id);
+    if(!ex){ work.gastos.push(cloneData(g)); return; }
+    const differs=JSON.stringify(ex)!==JSON.stringify(g);
+    if(!differs) return;
+    cf.gastos++;
+    if(replace) work.gastos[work.gastos.indexOf(ex)]=cloneData(g);
+  });
+  [['nomeCarro',''],['fipe',0]].forEach(([k,def])=>{
+    const inc=incoming[k], cur=work[k];
+    if(inc===undefined||inc===def||inc===cur) return;
+    if(cur===def||cur===undefined) work[k]=inc;
+    else { cf.settings++; if(replace) work[k]=inc; }
+  });
+  return cf;
+}
+function finalizeImport(incoming,mode){
+  const work=cloneData(state);
+  mergeBackupData(work,incoming,mode);
+  state=normalizeCarroState(work)||state;
+  save(); render();
+  closeModal('modal-settings');
+  toast(mode==='new'?'Importação concluída: apenas itens novos cadastrados.':'Backup restaurado com sucesso!');
+}
+function applyImportedData(rawJson){
+  try{
+    const parsed=JSON.parse(rawJson);
+    if(parsed&&parsed.app&&parsed.app!=='CarroControl') throw new Error('Outro sistema');
+    const incomingRaw=parsed&&parsed.data?parsed.data:parsed;
+    const incoming=normalizeCarroState(incomingRaw);
+    if(!incoming) throw new Error('Formato inválido');
+    const cf=mergeBackupData(cloneData(state),incoming,'new');
+    const total=Object.values(cf).reduce((a,n)=>a+n,0);
+    if(total===0){ finalizeImport(incoming,'replace'); return; }
+    const labels={gastos:'gasto(s) já lançado(s)',settings:'configuração(ões)'};
+    const items=Object.keys(cf).filter(k=>cf[k]>0).map(k=>`<li><strong>${cf[k]}</strong> ${labels[k]}</li>`).join('');
+    document.getElementById('import-choice-message').innerHTML=
+      `O backup contém dados que <strong>já existem</strong> e estão diferentes dos atuais:`+
+      `<ul class="list-disc pl-5 space-y-0.5">${items}</ul>`+
+      `<p class="text-xs text-slate-500 dark:text-slate-400"><strong>Substituir</strong> atualiza esses itens com os valores do backup. <strong>Cadastrar só o que é novo</strong> mantém os atuais e adiciona apenas o que não existe.</p>`;
+    pendingImport=incoming;
+    openModal('modal-import-choice');
+  }catch(e){ toast('Arquivo ou código de backup inválido.'); }
+}
+function confirmImportChoice(mode){
+  closeModal('modal-import-choice');
+  const incoming=pendingImport; pendingImport=null;
+  if(!incoming||mode==='cancel'){ toast('Importação cancelada.'); return; }
+  finalizeImport(incoming,mode);
+}
+function importBackupFile(event){
+  const file=event.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{ applyImportedData(e.target.result); event.target.value=''; };
+  reader.readAsText(file);
+}
+function importBackupText(){
+  const input=document.getElementById('backup-paste-input');
+  if(!input.value.trim()){ toast('Cole o código JSON antes de restaurar.'); return; }
+  applyImportedData(input.value.trim());
+  input.value='';
+}
+function openResetConfirmModal(){
+  document.getElementById('confirm-title').textContent='Reiniciar Tudo';
+  document.getElementById('confirm-message').innerHTML='Antes de limpar toda a memória guardada, <strong>um backup completo será baixado automaticamente</strong>.<br><br>Deseja baixar o backup agora e reiniciar todo o sistema?';
+  const confirmBtn=document.getElementById('confirm-action-btn');
+  confirmBtn.className='px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold';
+  confirmBtn.onclick=()=>{
+    exportBackupFile();
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY_ANTIGA);
+    loadState(); save(); render();
+    closeModal('modal-confirm'); closeModal('modal-settings');
+    toast('Backup baixado e sistema reiniciado!');
+  };
+  openModal('modal-confirm');
+}
+    const CLOUD_CFG_KEY = 'carrocontrol_cloud_cfg_v1';
+    const CLOUD_FILE = 'carrocontrol_backup.json';
+    const CLOUD_DEFAULT_BUCKET = 'backups-sistemas';
+    // Conexão embutida no código (valores públicos: a proteção é o login + regras do bucket).
+    // Mesmo projeto e bucket dos três sistemas; cada um tem seu arquivo.
+    const SUPABASE_URL = 'https://oxqksuabdouqoyudyjxv.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zNA6KtUnIkUDxkQVw_00GA_vXWdChKL';
+    const SUPABASE_BUCKET = 'backups-sistemas';
+    let cloudClient = null;
+    let cloudUser = null;
+    let cloudClientSig = '';
+    let cloudEditing = false;
+    let cloudFormFilled = false;
+    let cloudBusy = false;
+    let cloudPendingRestore = null;
+
+    function cloudLoadCfg() {
+      try {
+        const c = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY) || 'null');
+        if (c && typeof c === 'object') {
+          return {
+            url: SUPABASE_URL || c.url || '',
+            key: SUPABASE_PUBLISHABLE_KEY || c.key || '',
+            bucket: SUPABASE_BUCKET || c.bucket || CLOUD_DEFAULT_BUCKET,
+            email: c.email || '',
+            backupBeforeRestore: c.backupBeforeRestore !== false
+          };
+        }
+      } catch (e) { /* ignora */ }
+      return { url: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, bucket: SUPABASE_BUCKET || CLOUD_DEFAULT_BUCKET, email: '', backupBeforeRestore: true };
+    }
+
+    function cloudSaveCfg(patch) {
+      const cfg = Object.assign(cloudLoadCfg(), patch);
+      try {
+        localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+      } catch (e) {
+        toast('Não foi possível salvar a configuração da nuvem.');
+      }
+      return cfg;
+    }
+
+    function cloudIsConfigured(cfg) { return !!(cfg.url && cfg.key); }
+
+    function cloudEscape(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function cloudErr(e) {
+      const msg = (e && e.message) ? e.message : String(e);
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) return 'Sem conexão com a internet ou com o Supabase.';
+      return msg;
+    }
+
+    function cloudBytes(n) { return n < 1024 ? `${n} bytes` : `${(n / 1024).toFixed(2)} KB`; }
+
+    function cloudShowRestore(on) {
+      const box = document.getElementById('cloud-found-box');
+      if (box) box.classList.toggle('hidden', !on);
+      const syncBox = document.getElementById('sync-found-box');
+      if (syncBox) syncBox.classList.toggle('hidden', !on);
+    }
+
+    function cloudStatus(msg, type = 'info', showRestore = false) {
+      const el = document.getElementById('cloud-status');
+      if (!el) return;
+      const styles = {
+        success: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300',
+        error: 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300',
+        warning: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
+        info: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+      };
+      el.className = `text-xs rounded-xl p-3 whitespace-pre-wrap break-words ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      const syncEl = document.getElementById('sync-status');
+      if (syncEl) {
+        syncEl.className = `text-xs rounded-xl p-3 whitespace-pre-wrap break-words ${styles[type] || styles.info}`;
+        syncEl.textContent = msg;
+      }
+      cloudShowRestore(!!showRestore && !!cloudPendingRestore);
+    }
+
+    function cloudSetBusy(on) {
+      cloudBusy = on;
+      ['cloud-upload-btn', 'cloud-restore-btn', 'cloud-info-btn', 'sync-upload-btn', 'sync-restore-btn', 'sync-info-btn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.disabled = on;
+      });
+    }
+
+    async function cloudEnsureClient() {
+      const cfg = cloudLoadCfg();
+      if (!cloudIsConfigured(cfg)) return false;
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error('Biblioteca do Supabase não carregada. Verifique a internet e recarregue a página.');
+      }
+      const sig = cfg.url + '|' + cfg.key;
+      if (!cloudClient || cloudClientSig !== sig) {
+        cloudClient = window.supabase.createClient(cfg.url, cfg.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+        cloudClientSig = sig;
+        cloudUser = null;
+        const { data, error } = await cloudClient.auth.getSession();
+        if (error) throw error;
+        cloudUser = data.session ? data.session.user : null;
+      }
+      return true;
+    }
+
+    async function cloudReady() {
+      try {
+        const ok = await cloudEnsureClient();
+        if (!ok) {
+          cloudStatus('Configure a conexão com o Supabase primeiro.', 'warning');
+          cloudRefreshUI();
+          return false;
+        }
+        if (!cloudUser) {
+          cloudStatus('Sessão expirada. Informe a senha para entrar novamente.', 'warning');
+          cloudRefreshUI();
+          return false;
+        }
+        return true;
+      } catch (e) {
+        cloudStatus('Erro: ' + cloudErr(e), 'error');
+        return false;
+      }
+    }
+
+    function cloudPath() { return `${cloudUser.id}/${CLOUD_FILE}`; }
+
+    function cloudFillForm() {
+      const cfg = cloudLoadCfg();
+      document.getElementById('cloud-email-input').value = cfg.email;
+      document.getElementById('cloud-password-input').value = '';
+    }
+
+    function cloudDrawUI() {
+      const cfg = cloudLoadCfg();
+      const showForm = cloudEditing || !cloudIsConfigured(cfg) || !cloudUser;
+      const formBox = document.getElementById('cloud-config-box');
+      const actionsBox = document.getElementById('cloud-actions-box');
+      if (!formBox || !actionsBox) return;
+      formBox.classList.toggle('hidden', !showForm);
+      actionsBox.classList.toggle('hidden', showForm);
+      if (showForm && !cloudFormFilled) { cloudFillForm(); cloudFormFilled = true; }
+      if (!showForm) cloudFormFilled = false;
+      document.getElementById('cloud-cancel-edit-btn').classList.toggle('hidden', !(cloudEditing && cloudUser));
+      document.getElementById('cloud-user-label').textContent = cloudUser ? (cloudUser.email || cfg.email || '') : '';
+      if (showForm) cloudShowRestore(false);
+    }
+
+    function cloudRefreshUI() {
+      cloudDrawUI();
+      const cfg = cloudLoadCfg();
+      if (cloudIsConfigured(cfg) && !cloudClient) {
+        cloudEnsureClient().then(cloudDrawUI).catch(() => cloudDrawUI());
+      }
+    }
+
+    async function cloudSaveAndConnect() {
+      if (cloudBusy) return;
+      const cfgNow = cloudLoadCfg();
+      const url = (cfgNow.url || '').trim().replace(/\/+$/, '').replace(/\/(rest|auth|storage)\/v1$/, '');
+      const key = (cfgNow.key || '').trim();
+      const bucket = cfgNow.bucket || CLOUD_DEFAULT_BUCKET;
+      const email = document.getElementById('cloud-email-input').value.trim();
+      const password = document.getElementById('cloud-password-input').value;
+
+      if (!url || !key) { cloudStatus('Conexão com o Supabase ainda não embutida no código.', 'error'); return; }
+      if (!/^https?:\/\//i.test(url)) { cloudStatus('O Project URL deve começar com https://', 'error'); return; }
+      if (/service_role|sb_secret_/i.test(key)) { cloudStatus('Essa parece ser uma chave secreta. Use somente a Publishable key.', 'error'); return; }
+      if (!email) { cloudStatus('Informe o e-mail cadastrado no Supabase.', 'error'); return; }
+
+      const old = cloudLoadCfg();
+      const connChanged = old.url !== url || old.key !== key || old.bucket !== bucket;
+      const emailChanged = old.email.toLowerCase() !== email.toLowerCase();
+      if (connChanged || emailChanged || password) cloudPendingRestore = null;
+      cloudSetBusy(true);
+      cloudStatus('Conectando...', 'info');
+      try {
+        if (cloudClient && (connChanged || (emailChanged && password))) {
+          try { await cloudClient.auth.signOut({ scope: 'local' }); } catch (e) { /* ignora */ }
+        }
+        if (connChanged || emailChanged) { cloudClient = null; cloudUser = null; cloudClientSig = ''; }
+        cloudSaveCfg({ url, key, bucket, email });
+        await cloudEnsureClient();
+
+        if (password) {
+          const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          cloudUser = data.user;
+        } else if (!cloudUser) {
+          cloudStatus('Configuração salva. Informe a senha para entrar.', 'warning');
+          cloudDrawUI();
+          return;
+        }
+        document.getElementById('cloud-password-input').value = '';
+        cloudEditing = false;
+        cloudFormFilled = false;
+        cloudDrawUI();
+        cloudStatus('Conectado. O login fica salvo neste navegador.', 'success');
+        localStorage.removeItem('carrocontrol_offline_mode_v1');
+        syncAfterLogin();
+        toast('Conectado à nuvem!');
+      } catch (e) {
+        cloudUser = null;
+        cloudDrawUI();
+        cloudStatus('Falha ao conectar: ' + cloudErr(e), 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    function cloudEditConfig() {
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
+      cloudEditing = true;
+      cloudFormFilled = false;
+      cloudDrawUI();
+    }
+
+    function cloudCancelEdit() {
+      cloudEditing = false;
+      cloudFormFilled = false;
+      cloudDrawUI();
+    }
+
+    async function cloudLogout() {
+      try {
+        if (cloudClient) {
+          const { error } = await cloudClient.auth.signOut();
+          if (error) throw error;
+        }
+        cloudUser = null;
+        cloudPendingRestore = null;
+        cloudEditing = false;
+        cloudFormFilled = false;
+        cloudDrawUI();
+        cloudStatus('Sessão encerrada.', 'info');
+        syncIndicator('Sem logar — só neste aparelho');
+        toast('Você saiu. Agora está em modo não logado.');
+      } catch (e) {
+        cloudStatus('Erro ao sair: ' + cloudErr(e), 'error');
+      }
+    }
+
+    async function cloudUpload() {
+      if (cloudBusy || !(await cloudReady())) return;
+      const cfg = cloudLoadCfg();
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
+      cloudSetBusy(true);
+      cloudStatus('Enviando backup...', 'info');
+      try {
+        const text = getBackupPayload();
+        const blob = new Blob([text], { type: 'application/json' });
+        const { error } = await cloudClient.storage.from(cfg.bucket).upload(cloudPath(), blob, {
+          contentType: 'application/json',
+          upsert: true,
+          cacheControl: '0'
+        });
+        if (error) throw error;
+        cloudStatus(`Backup enviado com sucesso.\nData: ${new Date().toLocaleString('pt-BR')}\nTamanho: ${cloudBytes(blob.size)}`, 'success');
+        toast('Backup enviado para a nuvem!');
+
+        setTimeout(() => {
+          closeModal('modal-sync');
+        }, 1000);
+      } catch (e) {
+        cloudStatus('Falha no envio: ' + cloudErr(e) + '\nConfira o nome do bucket e as políticas de Storage.', 'error');
+        toast('Falha ao enviar o backup.');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    async function cloudInfo() {
+      if (cloudBusy || !(await cloudReady())) return;
+      const cfg = cloudLoadCfg();
+      cloudPendingRestore = null;
+      cloudShowRestore(false);
+      cloudSetBusy(true);
+      cloudStatus('Consultando backup...', 'info');
+      try {
+        const { data, error } = await cloudClient.storage.from(cfg.bucket).list(cloudUser.id, { search: CLOUD_FILE });
+        if (error) throw error;
+        const file = (data || []).find(item => item.name === CLOUD_FILE);
+        if (!file) {
+          cloudStatus('Ainda não existe backup na nuvem para este usuário.', 'warning');
+          return;
+        }
+
+        let parsed, text;
+        try {
+          const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+          if (dl.error) throw dl.error;
+          text = await dl.data.text();
+          parsed = JSON.parse(text);
+          cloudValidateBackup(parsed);
+        } catch (e) {
+          cloudStatus('Backup encontrado na nuvem, mas não foi possível validá-lo: ' + cloudErr(e), 'error');
+          return;
+        }
+
+        const d = parsed.data;
+        const size = file.metadata && file.metadata.size != null ? cloudBytes(file.metadata.size) : cloudBytes(new Blob([text]).size);
+        const when = file.updated_at ? new Date(file.updated_at).toLocaleString('pt-BR') : 'não informada';
+        const generated = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('pt-BR') : 'não informada';
+
+        const statusMsg = `Backup encontrado na nuvem.\nÚltima atualização: ${when}\nTamanho: ${size}`;
+        cloudPendingRestore = {
+          data: d,
+          statusMsg,
+          summaryHtml:
+            `<div>Backup gerado em: <strong>${cloudEscape(generated)}</strong></div>` +
+            `<div>Tamanho: <strong>${cloudEscape(size)}</strong></div>` +
+            `<div><strong>${(d.gastos || []).length}</strong> gasto(s) · FIPE: <strong>${cloudEscape(fmt(d.fipe || 0))}</strong></div>`
+        };
+        cloudStatus(statusMsg, 'success', true);
+      } catch (e) {
+        cloudPendingRestore = null;
+        cloudStatus('Falha na consulta: ' + cloudErr(e), 'error');
+      } finally {
+        cloudSetBusy(false);
+      }
+    }
+
+    function cloudValidateBackup(parsed) {
+      if (!parsed || parsed.app !== 'CarroControl' || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('O arquivo da nuvem não é um backup do CarroControl.');
+      }
+      if (!normalizeCarroState(parsed.data)) {
+        throw new Error('Backup da nuvem com formato inválido.');
+      }
+    }
+
+    function cloudRestoreStart() {
+      if (cloudBusy) return;
+      const p = cloudPendingRestore;
+      if (!p) {
+        cloudShowRestore(false);
+        cloudStatus('Consulte o backup na nuvem antes de restaurar.', 'warning');
+        return;
+      }
+      document.getElementById('cloud-restore-summary').innerHTML = p.summaryHtml;
+      document.getElementById('cloud-restore-backup-check').checked = cloudLoadCfg().backupBeforeRestore;
+      openModal('modal-cloud-restore');
+    }
+
+    function cloudSaveBackupChoice() {
+      cloudSaveCfg({ backupBeforeRestore: document.getElementById('cloud-restore-backup-check').checked });
+    }
+
+    function cloudCancelRestore() {
+      closeModal('modal-cloud-restore');
+      if (cloudPendingRestore) cloudStatus('Restauração cancelada. Nenhum dado foi alterado.\n\n' + cloudPendingRestore.statusMsg, 'info', true);
+      else cloudStatus('Restauração cancelada. Nenhum dado foi alterado.', 'info');
+    }
+
+    function cloudConfirmRestore() {
+      const p = cloudPendingRestore;
+      if (!p) { closeModal('modal-cloud-restore'); return; }
+      const wantsLocalBackup = document.getElementById('cloud-restore-backup-check').checked;
+      cloudSaveCfg({ backupBeforeRestore: wantsLocalBackup });
+      cloudPendingRestore = null;
+      closeModal('modal-cloud-restore');
+
+      const previous = localStorage.getItem(STORAGE_KEY);
+      try {
+        if (wantsLocalBackup) exportBackupFile();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(p.data));
+        loadState();
+        save();
+        applyTheme();
+        
+        closeModal('modal-settings');
+        closeModal('modal-sync');
+        render();
+        toast('Backup da nuvem restaurado com sucesso!');
+        cloudStatus('Backup da nuvem restaurado com sucesso.', 'success');
+      } catch (e) {
+        try {
+          if (previous !== null) localStorage.setItem(STORAGE_KEY, previous);
+          loadState();
+          applyTheme();
+          
+        } catch (e2) { /* ignora */ }
+        toast('Não foi possível restaurar o backup. Seus dados foram mantidos.');
+        cloudStatus('Falha ao restaurar: ' + cloudErr(e), 'error');
+      }
+    }
+
+    // ==================== LOGIN + SINCRONIZAÇÃO AUTOMÁTICA (protótipo) ====================
+    const SYNC_META_KEY = 'carrocontrol_sync_meta_v1';
+    const SYNC_SNAPSHOT_KEY = 'carrocontrol_state_antes_da_nuvem_v1';
+    const OFFLINE_KEY = 'carrocontrol_offline_mode_v1';
+    let syncTimer = null;
+    let syncBusy = false;
+    let syncApplyingCloud = false;
+
+    function syncMeta() {
+      try { return JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function syncMetaSave(patch) {
+      const m = Object.assign(syncMeta(), patch);
+      try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(m)); } catch (e) { /* ignora */ }
+      return m;
+    }
+    function syncLastLabel() {
+      const m = syncMeta();
+      if (m.pending) return 'Há alterações aguardando envio.';
+      if (m.lastSyncAt) return 'Última sincronização: ' + new Date(m.lastSyncAt).toLocaleString('pt-BR');
+      return 'Ainda não sincronizado neste aparelho.';
+    }
+
+    function syncHashOf(obj) {
+      const str = JSON.stringify(obj);
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+      return h.toString(36) + ':' + str.length;
+    }
+    function syncStateHash() {
+      const str = JSON.stringify(state);
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+      return h.toString(36) + ':' + str.length;
+    }
+
+    // Toda alteração local (inclusive importar backup JSON) agenda o envio.
+    // Salvar sem mudar nada (ex.: só abrir a página) não conta como alteração.
+    function syncOnLocalSave() {
+      if (syncApplyingCloud) return;
+      if (syncMeta().syncedHash === syncStateHash()) { syncMetaSave({ pending: false }); return; }
+      syncMetaSave({ pending: true, localModifiedAt: new Date().toISOString() });
+      syncIndicator(cloudUser ? 'Alterações pendentes…' : 'Sem logar — só neste aparelho');
+      if (!cloudUser) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncUploadNow(false), 3000);
+    }
+
+    async function syncUploadNow(manual) {
+      if (syncBusy) return;
+      try { await cloudEnsureClient(); } catch (e) { if (manual) toast('Sem conexão com a nuvem.'); return; }
+      if (!cloudUser) { if (manual) toast('Entre para enviar para a nuvem.'); return; }
+      syncBusy = true;
+      syncIndicator('Atualizando…');
+      try {
+        const cfg = cloudLoadCfg();
+        const text = getBackupPayload();
+        const parsed = JSON.parse(text);
+        cloudValidateBackup(parsed); // nunca envia algo que não passaria na validação de volta
+        const blob = new Blob([text], { type: 'application/json' });
+        const up = await cloudClient.storage.from(cfg.bucket).upload(cloudPath(), blob, {
+          contentType: 'application/json', upsert: true, cacheControl: '0'
+        });
+        if (up.error) throw up.error;
+        // Cópia datada de segurança, uma por dia, para desfazer um envio ruim
+        const today = getTodayISO();
+        if (syncMeta().dailyCopyDate !== today) {
+          const daily = await cloudClient.storage.from(cfg.bucket)
+            .upload(`${cloudUser.id}/carrocontrol_backup_${today}.json`, blob, {
+              contentType: 'application/json', upsert: true, cacheControl: '0'
+            });
+          if (!daily.error) syncMetaSave({ dailyCopyDate: today });
+        }
+        syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data), lastSyncAt: new Date().toISOString() });
+        syncIndicatorSynced();
+        if (manual) { toast('Enviado para a nuvem!'); cloudStatus('Enviado para a nuvem.\n' + syncLastLabel(), 'success'); }
+      } catch (e) {
+        // Mantém pending: tenta de novo quando a internet voltar ou na próxima alteração
+        if (manual) toast('Falha no envio: ' + cloudErr(e));
+      } finally { syncBusy = false; }
+    }
+
+    function syncApplyCloud(parsed) {
+      // Rede de segurança: guarda o estado atual antes de substituir
+      const previous = localStorage.getItem(STORAGE_KEY);
+      if (previous) { try { localStorage.setItem(SYNC_SNAPSHOT_KEY, previous); } catch (e) { /* ignora */ } }
+      
+      syncApplyingCloud = true;
+      try {
+        state = normalizeCarroState(parsed.data);
+        
+        save();
+      } finally { syncApplyingCloud = false; }
+      applyTheme(); render();
+      syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data), lastSyncAt: new Date().toISOString() });
+      syncIndicatorSynced();
+    }
+
+    // O "F5 da nuvem": baixa se houver novidade; envia se só o local mudou; pergunta se os dois mudaram.
+    async function syncNow(manual) {
+      if (syncBusy) return;
+      try { await cloudEnsureClient(); } catch (e) { if (manual) toast('Sem conexão com a nuvem.'); return; }
+      if (!cloudUser) { if (manual) { closeModal('modal-sync'); authGateShow(); } return; }
+      syncBusy = true;
+      try {
+        const cfg = cloudLoadCfg();
+        let dlText = null;
+        try {
+          const signed = await cloudClient.storage.from(cfg.bucket).createSignedUrl(cloudPath(), 60);
+          if (!signed.error && signed.data && signed.data.signedUrl) {
+            const resp = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+            if (resp.ok) dlText = await resp.text();
+          }
+        } catch (e) { /* cai para o download normal */ }
+        const dl = dlText != null ? { data: null, error: null }
+          : await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+        if (dl.error) {
+          // Ainda não há arquivo na nuvem: o primeiro envio é o estado atual
+          syncBusy = false;
+          await syncUploadNow(manual);
+          return;
+        }
+        const parsed = JSON.parse(dlText != null ? dlText : await dl.data.text());
+        cloudValidateBackup(parsed); // nuvem inválida nunca substitui o local
+        const meta = syncMeta();
+        // Compara o CONTEÚDO, não a data: o relógio de um aparelho pode estar
+        // adiantado/atrasado em relação ao outro e enganar a comparação por horário.
+        const cloudChanged = meta.cloudDataHash !== syncHashOf(parsed.data);
+        const localChanged = !!(meta.pending && meta.syncedHash && meta.syncedHash !== syncStateHash());
+        if (cloudChanged && localChanged) {
+          // Os dois lados mudaram desde a última sincronização: quem decide é o usuário
+          const useCloud = confirm('Há alterações neste aparelho ainda não enviadas E uma versão mais nova na nuvem.\n\nOK = usar a versão da nuvem (a atual fica guardada como cópia de segurança)\nCancelar = manter a deste aparelho e enviar para a nuvem');
+          if (useCloud) { syncApplyCloud(parsed); toast('Dados da nuvem aplicados!'); }
+          else { syncBusy = false; await syncUploadNow(true); }
+          return;
+        }
+        if (cloudChanged) {
+          syncApplyCloud(parsed);
+          if (manual) toast('Atualizado com os dados da nuvem!');
+          cloudStatus('Sincronizado com a nuvem.\n' + syncLastLabel(), 'success');
+          return;
+        }
+        if (meta.pending) { syncBusy = false; await syncUploadNow(manual); return; }
+        if (manual) toast('Já está tudo sincronizado.');
+        cloudStatus('Já está tudo sincronizado.\n' + syncLastLabel(), 'success');
+      } catch (e) {
+        if (manual) toast('Falha ao sincronizar: ' + cloudErr(e));
+      } finally { syncBusy = false; }
+    }
+
+
+    // Indicador no topo: hora em que o sistema foi atualizado (última sincronização)
+    function syncIndicator(text) {
+      const el = document.getElementById('sync-indicator');
+      if (el) el.textContent = text;
+          const btn = document.getElementById('btn-entrar-topo');
+      if (btn) btn.classList.toggle('hidden', !String(text).startsWith('Sem logar'));
+    }
+    function syncIndicatorSynced() {
+      const m = syncMeta();
+      if (m.lastSyncAt) {
+        const d = new Date(m.lastSyncAt);
+        syncIndicator('Atualizado às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+      }
+    }
+    function syncFmtDate(iso) {
+      if (!iso) return 'não registrada';
+      const d = new Date(iso);
+      return isNaN(d) ? 'não registrada' : d.toLocaleString('pt-BR');
+    }
+    function syncNormalizedHash(state) {
+      const c = JSON.parse(JSON.stringify(state || {}));
+      delete c.viewOffset; delete c.theme;
+      return syncHashOf(c);
+    }
+    function syncLocalIsEmpty() {
+      return (state.gastos || []).length === 0 && !(Number(state.fipe) > 0) && !String(state.nomeCarro || '').trim();
+    }
+    let loginSyncPendingCloud = null;
+
+    // Ao logar (transição sem login -> logado): compara aparelho x nuvem.
+    // Iguais: entra direto. Diferentes: pergunta, mostrando as datas. Nada sobe/desce antes.
+    async function syncAfterLogin() {
+      try { await cloudEnsureClient(); } catch (e) { return; }
+      if (!cloudUser) return;
+      const cfg = cloudLoadCfg();
+      let text = null;
+      try {
+        const signed = await cloudClient.storage.from(cfg.bucket).createSignedUrl(cloudPath(), 60);
+        if (!signed.error && signed.data && signed.data.signedUrl) {
+          const resp = await fetch(signed.data.signedUrl, { cache: 'no-store' });
+          if (resp.ok) text = await resp.text();
+        }
+      } catch (e) { /* tenta download normal */ }
+      if (text == null) {
+        const dl = await cloudClient.storage.from(cfg.bucket).download(cloudPath());
+        if (dl.error) { await syncUploadNow(false); return; } // nuvem vazia: primeiro envio
+        text = await dl.data.text();
+      }
+      let parsed;
+      try { parsed = JSON.parse(text); cloudValidateBackup(parsed); }
+      catch (e) { toast('Backup da nuvem inválido; seus dados locais foram mantidos.', 'error'); return; }
+      const cloudState = normalizeCarroState(parsed.data);
+      if (syncNormalizedHash(cloudState) === syncNormalizedHash(state)) {
+        syncMetaSave({ pending: false, cloudExportedAt: parsed.exportedAt, syncedHash: syncStateHash(), cloudDataHash: syncHashOf(parsed.data) });
+        syncIndicatorSynced();
+        return;
+      }
+      if (syncLocalIsEmpty()) { syncApplyCloud(parsed); return; }
+      loginSyncPendingCloud = parsed;
+      document.getElementById('login-sync-local-date').textContent = syncFmtDate(syncMeta().localModifiedAt);
+      document.getElementById('login-sync-cloud-date').textContent = syncFmtDate(parsed.exportedAt);
+      openModal('modal-login-sync');
+    }
+    async function loginSyncChoose(which) {
+      const parsed = loginSyncPendingCloud;
+      loginSyncPendingCloud = null;
+      closeModal('modal-login-sync');
+      if (which === 'cloud' && parsed) { syncApplyCloud(parsed); toast('Dados da nuvem importados!'); }
+      else { await syncUploadNow(true); }
+      cloudDrawUI();
+    }
+
+    function authGateShow() {
+      const cfg = cloudLoadCfg();
+      document.getElementById('auth-email-input').value = cfg.email || '';
+      const st = document.getElementById('auth-gate-status');
+      if (!cfg.url || !cfg.key) {
+        st.textContent = 'Protótipo: faltam o Project URL e a Publishable key embutidos no código para o login funcionar.';
+        st.classList.remove('hidden');
+      } else st.classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+    }
+    function authGateHide() { document.getElementById('auth-gate').classList.add('hidden'); }
+    function authGateOffline() {
+      syncIndicator('Sem logar — só neste aparelho');
+      authGateHide();
+      toast('Usando sem logar: nada vai para a nuvem.');
+    }
+    async function authGateLogin() {
+      const email = document.getElementById('auth-email-input').value.trim();
+      const password = document.getElementById('auth-password-input').value;
+      const st = document.getElementById('auth-gate-status');
+      const btn = document.getElementById('auth-login-btn');
+      if (!email || !password) { st.textContent = 'Informe e-mail e senha.'; st.classList.remove('hidden'); return; }
+      btn.disabled = true;
+      try {
+        const ok = await cloudEnsureClient();
+        if (!ok || !cloudClient) throw new Error('Conexão com o Supabase ainda não embutida no código (Project URL e Publishable key).');
+        const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        cloudUser = data.user;
+        cloudSaveCfg({ email });
+        document.getElementById('auth-password-input').value = '';
+        localStorage.removeItem(OFFLINE_KEY);
+        authGateHide();
+        toast('Conectado! Comparando com a nuvem...');
+        await syncAfterLogin();
+        cloudDrawUI();
+      } catch (e) {
+        st.textContent = 'Não foi possível entrar: ' + cloudErr(e);
+        st.classList.remove('hidden');
+      } finally { btn.disabled = false; }
+    }
+
+    function loadingHide() {
+      const el = document.getElementById('loading-overlay');
+      if (el) el.classList.add('hidden');
+    }
+    async function authGateInit() {
+      // Trava de segurança: nunca fica preso no carregamento.
+      setTimeout(loadingHide, 10000);
+      try { await cloudEnsureClient(); } catch (e) { /* sem conexão: cai para o modo offline */ }
+      if (cloudUser) {
+        authGateHide(); syncIndicatorSynced();
+        try { await syncNow(false); } catch (e) { /* mantém dados locais */ }
+        loadingHide();
+        return;
+      }
+      // Sem login: entra direto em modo offline, só avisa no popup.
+      syncIndicator('Sem logar — só neste aparelho');
+      authGateHide();
+      loadingHide();
+      openModal('modal-sem-login');
+    }
+    window.addEventListener('online', () => { if (cloudUser && syncMeta().pending) syncUploadNow(false); });
+
+    // ==================== POPUP DE SINCRONIZAÇÃO (atalho) ====================
+    async function openSyncModal() {
+      try { await cloudEnsureClient(); } catch (e) { /* segue sem login */ }
+      const configured = !!cloudUser;
+      const lbl = document.getElementById('sync-last-label');
+      if (lbl) lbl.textContent = syncLastLabel();
+      document.getElementById('sync-unconfigured-box').classList.toggle('hidden', configured);
+      document.getElementById('sync-configured-box').classList.toggle('hidden', !configured);
+      const st = document.getElementById('sync-status');
+      st.classList.add('hidden');
+      st.textContent = '';
+      const fb = document.getElementById('sync-found-box');
+      if (fb) fb.classList.add('hidden');
+      // Mantém um backup já consultado (ainda válido) disponível para restaurar
+      if (configured && cloudPendingRestore) cloudStatus(cloudPendingRestore.statusMsg, 'success', true);
+      openModal('modal-sync');
+    }
+
+    function syncGoToBackupSettings() {
+      closeModal('modal-sync');
+      openSettingsModal();
+      switchSettingsTab('backup');
+    }
+
+// ==================== INICIALIZAÇÃO ====================
+loadState();
+render();
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+authGateInit();
+</script>
+</body>
+</html>
