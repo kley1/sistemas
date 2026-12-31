@@ -1405,7 +1405,10 @@ function openResetConfirmModal(){
 loadState();
 render();
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
-authGateInit();
+// Espera o DOM (e o script defer do Supabase) antes de checar a sessão,
+// igual aos demais sistemas — sem isso ele cai em modo offline.
+if(document.readyState==='loading') window.addEventListener('DOMContentLoaded',authGateInit);
+else authGateInit();
 </script>
 </body>
 </html>
