@@ -426,7 +426,9 @@
             <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs uppercase">
               <tr>
                 <th class="px-5 py-2.5 font-semibold">Conta</th>
-                <th class="px-5 py-2.5 font-semibold text-right">Parcela do Mês</th>
+                <th class="px-4 py-2.5 font-semibold text-right">Parcelado</th>
+                <th class="px-4 py-2.5 font-semibold text-right">À Vista</th>
+                <th class="px-5 py-2.5 font-semibold text-right">Total</th>
               </tr>
             </thead>
             <tbody id="inst-accounts-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -514,7 +516,9 @@
             <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-xs uppercase">
               <tr>
                 <th class="px-5 py-2.5 font-semibold">Conta</th>
-                <th class="px-5 py-2.5 font-semibold text-right">À Vista</th>
+                <th class="px-4 py-2.5 font-semibold text-right">Parcelado</th>
+                <th class="px-4 py-2.5 font-semibold text-right">À Vista</th>
+                <th class="px-5 py-2.5 font-semibold text-right">Total</th>
               </tr>
             </thead>
             <tbody id="cash-accounts-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2514,28 +2518,6 @@
       });
     }
 
-    // Resumo por conta com uma única coluna de valor (abas Parcelados e À Vista)
-    function renderSimpleAccountRows(tbodyId, metrics, key, colorClass, emptyText) {
-      const tbody = document.getElementById(tbodyId);
-      tbody.innerHTML = '';
-      const entries = Object.entries(metrics.byAccount).filter(([, v]) => v[key] > 0);
-
-      if (entries.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="2" class="px-5 py-6 text-center text-xs text-slate-400">${emptyText}</td></tr>`;
-        return;
-      }
-
-      entries.forEach(([accId, vals]) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition';
-        tr.innerHTML = `
-          <td class="px-5 py-3 font-semibold text-slate-800 dark:text-slate-100">${getParamName('accounts', accId, 'Conta removida')}</td>
-          <td class="px-5 py-3 text-right font-bold ${colorClass}">${formatBRL(vals[key])}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
     // ==================== ABA 2: GASTOS FIXOS (valem para todos os meses) ====================
     const ICON_EDIT = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>`;
     const ICON_TRASH = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>`;
@@ -2719,7 +2701,7 @@
       document.getElementById('inst-sum-remaining').textContent = formatBRL(remaining);
       document.getElementById('inst-count-remaining').textContent = 'Parcelas restantes a partir deste mês';
 
-      renderSimpleAccountRows('inst-accounts-tbody', metrics, 'installment', 'text-amber-600 dark:text-amber-400', 'Nenhuma parcela neste mês.');
+      renderAccountSummaryRows('inst-accounts-tbody', metrics);
 
       const tbody = document.getElementById('installments-table-body');
       tbody.innerHTML = '';
@@ -2790,7 +2772,7 @@
       setStat('cash-rec-pending', recPending, 'ainda não cobrado(s)');
       setStat('cash-nonrec', nonRec, 'gasto(s) avulso(s)');
 
-      renderSimpleAccountRows('cash-accounts-tbody', metrics, 'cash', 'text-rose-600 dark:text-rose-400', 'Nenhum gasto à vista lançado ainda.');
+      renderAccountSummaryRows('cash-accounts-tbody', metrics);
 
       const tbody = document.getElementById('cash-table-body');
       tbody.innerHTML = '';
