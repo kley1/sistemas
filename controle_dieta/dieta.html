@@ -2702,19 +2702,21 @@
     }
 
     function classifyBMI(bmi) {
+      // Mesmo critério exibido na tela (faixas 18,5–24,9 / 25–29,9 / 30–34,9...):
+      // acima do peso normal máximo (24,9 × altura²) já é Sobrepeso, sem faixa morta.
       if (bmi < 18.5) {
         return { label: 'Abaixo do peso', badgeClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300' };
       }
-      if (bmi < 25) {
+      if (bmi <= 24.9 + 1e-9) {
         return { label: 'Peso normal', badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' };
       }
-      if (bmi < 30) {
+      if (bmi <= 29.9 + 1e-9) {
         return { label: 'Sobrepeso', badgeClass: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' };
       }
-      if (bmi < 35) {
+      if (bmi <= 34.9 + 1e-9) {
         return { label: 'Obesidade Grau I', badgeClass: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300' };
       }
-      if (bmi < 40) {
+      if (bmi <= 39.9 + 1e-9) {
         return { label: 'Obesidade Grau II', badgeClass: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' };
       }
       return { label: 'Obesidade Grau III', badgeClass: 'bg-rose-200 text-rose-800 dark:bg-rose-950 dark:text-rose-200' };
@@ -2798,7 +2800,7 @@
         let activeSeg = -1;
         if (currentW > 0 && heightM > 0) {
           const b = currentW / (heightM * heightM);
-          activeSeg = b < 18.5 ? 0 : (b < 25 ? 1 : (b < 30 ? 2 : (b < 35 ? 3 : 4)));
+          activeSeg = b < 18.5 ? 0 : (b <= 24.9 + 1e-9 ? 1 : (b <= 29.9 + 1e-9 ? 2 : (b <= 34.9 + 1e-9 ? 3 : 4)));
         }
         Array.from(bmiBar.children).forEach((seg, i) => {
           const on = i === activeSeg;
